@@ -839,7 +839,9 @@ public class SocialLinkConnector {
      * @return map of every student in the graph to their incoming score sum
      */
     public HashMap<Student, Double> computeIncomingScoreTotals() {
-        HashMap<Student, Double> totals = new HashMap<>();
+        // Graph order, so callers that rank students break ties the same way
+        // on every run.
+        HashMap<Student, Double> totals = new java.util.LinkedHashMap<>();
         for (Student student : socialGraph.vertexSet()) {
             totals.put(student, 0.0);
         }

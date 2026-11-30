@@ -11,6 +11,7 @@ import utility.RomanceUpdater;
 import utility.SocialLinkConnector;
 
 import java.util.HashMap;
+import java.util.List;
 
 import static constants.SimConstants.BADMOUTH_BACKFIRE_CHANCE;
 import static constants.SimConstants.BADMOUTH_BACKFIRE_PENALTY;
@@ -23,6 +24,7 @@ import static constants.SimConstants.SOCIAL_LINK_GAIN_BADMOUTH;
 import static constants.SimConstants.SOCIAL_LINK_GAIN_IMPRESS;
 import static constants.SimConstants.SOCIAL_LINK_GAIN_TALKING;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -167,6 +169,94 @@ class InteractionManagerTest {
         }
     }
 
+    @Test
+    @DisplayName("Without traits the higher determination + charisma wins a contested target")
+    void testHigherPriorityWinsConflict() {
+        GameRandom.reset();
+        GameRandom.initialize(3L);
+        Fixture fixture = new Fixture();
+        fixture.initiator.studentStatistics.setDetermination(90);
+        fixture.initiator.studentStatistics.setCharisma(90);
+        fixture.subject.studentStatistics.setDetermination(20);
+        fixture.subject.studentStatistics.setCharisma(20);
+
+        // The weaker competitor registers first; order of registration
+        // must not decide the outcome.
+        fixture.registerCompetingTalks(fixture.subject, fixture.initiator);
+
+        fixture.assertWinner(fixture.initiator, fixture.subject);
+    }
+
+    @Test
+    @DisplayName("A Permissive initiator yields to a competitor with lower determination + charisma")
+    void testPermissiveInitiatorYields() {
+        GameRandom.reset();
+        GameRandom.initialize(4L);
+        Fixture fixture = new Fixture();
+        fixture.initiator.studentStatistics.setDetermination(90);
+        fixture.initiator.studentStatistics.setCharisma(90);
+        fixture.initiator.studentStatistics.setPersonalityTraits(List.of("permissive"));
+        fixture.subject.studentStatistics.setDetermination(20);
+        fixture.subject.studentStatistics.setCharisma(20);
+
+        fixture.registerCompetingTalks(fixture.initiator, fixture.subject);
+
+        fixture.assertWinner(fixture.subject, fixture.initiator);
+    }
+
+    @Test
+    @DisplayName("A Permissive initiator still gets an uncontested interaction")
+    void testPermissiveInitiatorTalksWhenUncontested() {
+        GameRandom.reset();
+        GameRandom.initialize(5L);
+        Fixture fixture = new Fixture();
+        fixture.initiator.studentStatistics.setPersonalityTraits(List.of("permissive"));
+
+        fixture.manager.registerInteraction(fixture.initiator, fixture.target,
+                ActivityType.TALKING);
+        fixture.manager.resolveInteractions();
+
+        assertEquals(SOCIAL_LINK_GAIN_TALKING,
+                fixture.connector.getSocialScore(fixture.initiator, fixture.target), 1e-9,
+                "Yielding only matters when someone else wants the same conversation");
+    }
+
+    @Test
+    @DisplayName("Two Permissive initiators fall back to the normal score order")
+    void testTwoPermissiveInitiatorsResolveByScore() {
+        GameRandom.reset();
+        GameRandom.initialize(6L);
+        Fixture fixture = new Fixture();
+        fixture.initiator.studentStatistics.setDetermination(70);
+        fixture.initiator.studentStatistics.setCharisma(70);
+        fixture.initiator.studentStatistics.setPersonalityTraits(List.of("permissive"));
+        fixture.subject.studentStatistics.setDetermination(30);
+        fixture.subject.studentStatistics.setCharisma(30);
+        fixture.subject.studentStatistics.setPersonalityTraits(List.of("permissive"));
+
+        fixture.registerCompetingTalks(fixture.subject, fixture.initiator);
+
+        fixture.assertWinner(fixture.initiator, fixture.subject);
+    }
+
+    @Test
+    @DisplayName("An Assertive initiator's bonus can overturn a small score deficit")
+    void testAssertiveBonusWinsCloseConflict() {
+        GameRandom.reset();
+        GameRandom.initialize(7L);
+        Fixture fixture = new Fixture();
+        // 80 + 30 bonus beats 100; without the trait 100 would win.
+        fixture.initiator.studentStatistics.setDetermination(40);
+        fixture.initiator.studentStatistics.setCharisma(40);
+        fixture.initiator.studentStatistics.setPersonalityTraits(List.of("assertive"));
+        fixture.subject.studentStatistics.setDetermination(50);
+        fixture.subject.studentStatistics.setCharisma(50);
+
+        fixture.registerCompetingTalks(fixture.subject, fixture.initiator);
+
+        fixture.assertWinner(fixture.initiator, fixture.subject);
+    }
+
     /**
      * Minimal three-student world: an initiator, an interaction target, and
      * a third-party subject, wired to a connector and a fresh manager. The
@@ -193,6 +283,26 @@ class InteractionManagerTest {
             initiator.setBehaviorContext(new BehaviorContext());
             target.setEntityState(new EntityState());
             target.setBehaviorContext(new BehaviorContext());
+        }
+
+        /**
+         * Has two students try to talk to the shared target in the same
+         * tick, registered in the given order, then resolves the tick.
+         */
+        void registerCompetingTalks(Student first, Student second) {
+            manager.registerInteraction(first, target, ActivityType.TALKING);
+            manager.registerInteraction(second, target, ActivityType.TALKING);
+            manager.resolveInteractions();
+        }
+
+        void assertWinner(Student winner, Student loser) {
+            assertSame(winner, target.getBehaviorContext().getVariable("interaction_target"),
+                    "The target should end up talking with the winner");
+            assertEquals(SOCIAL_LINK_GAIN_TALKING,
+                    connector.getSocialScore(winner, target), 1e-9,
+                    "The winner's conversation should go through");
+            assertEquals(0.0, connector.getSocialScore(loser, target), 1e-9,
+                    "The loser's conversation should be denied");
         }
 
         private static Student namedStudent(int id, String gender) {

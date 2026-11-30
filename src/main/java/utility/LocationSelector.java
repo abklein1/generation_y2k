@@ -37,6 +37,11 @@ public final class LocationSelector {
      * Pick a region key based on keywords in the school name. Mirrors the
      * historical logic from {@code Weather(String schoolName)}.
      *
+     * <p>The region is a fixed property of the world: the same seed and
+     * school name always give the same answer, and asking does not draw
+     * from the shared random stream. The weather and the radio dial both
+     * call this and must agree on where the town is.</p>
+     *
      * @param schoolName the generated school name
      * @return one of the {@link #ALASKA}, {@link #AUSTIN}, etc. constants
      */
@@ -45,24 +50,20 @@ public final class LocationSelector {
         if (schoolName.contains("Forest") || schoolName.contains("Poplar") || schoolName.contains("Mountain") ||
                 schoolName.contains("Summit") || schoolName.contains("Peak")) {
             locations = new String[]{ALASKA, SPOKANE, NEW_YORK};
-            return locations[GameRandom.nextInt(0, 2)];
         } else if (schoolName.contains("Ocean") || schoolName.contains("Sea") || schoolName.contains("Bay") ||
                 schoolName.contains("Cape") || schoolName.contains("Shore") || schoolName.contains("Sound") ||
                 schoolName.contains("Port") || schoolName.contains("Palm") || schoolName.contains("Palmetto")) {
             locations = new String[]{ALASKA, SPOKANE, LOS_ANGELES, WEST_PALM, NEW_YORK};
-            return locations[GameRandom.nextInt(0, 4)];
         } else if (schoolName.contains("Prairie") || schoolName.contains("Valley") || schoolName.contains("Grande") ||
                 schoolName.contains("Grand") || schoolName.contains("Lake")) {
             locations = new String[]{AUSTIN, KANSAS};
-            return locations[GameRandom.nextInt(0, 1)];
         } else if (schoolName.contains("Desert") || schoolName.contains("Canyon")) {
             locations = new String[]{PHOENIX, LOS_ANGELES};
-            return locations[GameRandom.nextInt(0, 1)];
         } else {
             locations = new String[]{ALASKA, AUSTIN, KANSAS, LOS_ANGELES, MACON,
                     NEW_YORK, PHOENIX, SPOKANE, WEST_PALM};
-            return locations[GameRandom.nextInt(0, 8)];
         }
+        return locations[GameRandom.derive("region", schoolName).nextInt(locations.length)];
     }
 
     /**

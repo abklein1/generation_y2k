@@ -15,6 +15,7 @@ import entity.academic.HomeworkAssignment;
 import entity.academic.LessonPlan;
 import entity.academic.ScheduledAssessment;
 import entity.academic.StudentAcademicRecord;
+import utility.personality.PersonalityTrait;
 
 import java.util.List;
 
@@ -228,8 +229,9 @@ public final class AcademicProgressService {
     /**
      * Time-aware pressure check: apathetic students never feel it, and
      * everyone else also feels pressure when a quiz/test/exam/project on the
-     * class's lesson plan is close. Daydreamer-type students only react to
-     * exams; students currently holding a D or F react one day earlier.
+     * class's lesson plan is close. Students with the Daydreamer personality
+     * trait only react to exams; students currently holding a D or F react
+     * one day earlier.
      *
      * @param student   the student
      * @param className the class in question
@@ -256,8 +258,8 @@ public final class AcademicProgressService {
             return false;
         }
 
-        boolean daydreamerLike = student.studentStatistics.getCuriosity() >= 60
-                && student.studentStatistics.getDetermination() < 45;
+        boolean daydreamer = student.studentStatistics.getPersonalityTraits()
+                .contains(PersonalityTrait.ID_DAYDREAMER);
         CourseProgress course = student.studentStatistics.getAcademicRecord().getCourse(className);
         double percent = course == null ? -1.0 : course.getCurrentPercent();
         boolean strugglingGrade = percent >= 0.0 && percent < 70.0;
@@ -267,7 +269,7 @@ public final class AcademicProgressService {
             if (assessment.isGraded() || assessment.getScheduledDay() < day) {
                 continue;
             }
-            if (daydreamerLike && !assessment.getType().isExam()) {
+            if (daydreamer && !assessment.getType().isExam()) {
                 continue;
             }
             int window = assessment.getType().getPressureWindowDays() + (strugglingGrade ? 1 : 0);

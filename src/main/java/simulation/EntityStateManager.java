@@ -6,6 +6,7 @@ import behavior.TeacherBehaviorTreeBuilder;
 import entity.*;
 import entity.Rooms.Room;
 import utility.GameRandom;
+import utility.personality.PersonalityTraitAssigner;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -55,6 +56,9 @@ public class EntityStateManager {
      */
     public void rebuildTransientState() {
         if (students != null) {
+            // Saves made before personality traits existed load with none;
+            // roll them now so the trees below are built from traits.
+            PersonalityTraitAssigner.assignMissing(students);
             for (Student student : students.values()) {
                 if (student.getEntityState() == null) {
                     student.setEntityState(new EntityState());
@@ -81,6 +85,10 @@ public class EntityStateManager {
         if (students == null) {
             return;
         }
+
+        // World generation assigns traits; this only covers populations
+        // that reach the simulation without them.
+        PersonalityTraitAssigner.assignMissing(students);
 
         for (Student student : students.values()) {
             // Ensure entity state exists

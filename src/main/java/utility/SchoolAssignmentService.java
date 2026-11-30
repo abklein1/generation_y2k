@@ -9,6 +9,7 @@ import entity.Town;
 import view.GameView;
 
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -512,7 +513,9 @@ public class SchoolAssignmentService {
         int studentsEligibleForRemoval = 0;
         Map<String, Integer> missingRequestsByClass = new HashMap<>();
         Map<String, Integer> missingRequestsByGrade = new HashMap<>();
-        Map<StaffType, Integer> missingRequestsByStaffType = new HashMap<>();
+        // Staff hiring walks this map, and enum hash codes differ between
+        // runs, so it keeps insertion order.
+        Map<StaffType, Integer> missingRequestsByStaffType = new LinkedHashMap<>();
         Map<String, Integer> missingRequestsByRoomType = new HashMap<>();
 
         for (Student student : students.values()) {
@@ -719,7 +722,8 @@ public class SchoolAssignmentService {
      * @return a map of staff types to needed counts
      */
     private static Map<StaffType, Integer> estimateStaffNeeds(SchedulingReport report, int targetTeachers) {
-        Map<StaffType, Integer> needs = new HashMap<>();
+        // Insertion order (largest shortage first) is the order staff are hired in.
+        Map<StaffType, Integer> needs = new LinkedHashMap<>();
         if (targetTeachers <= 0) {
             return needs;
         }
@@ -910,7 +914,7 @@ public class SchoolAssignmentService {
             this.completionRate = completionRate;
             this.missingRequestsByClass = new HashMap<>(missingRequestsByClass);
             this.missingRequestsByGrade = new HashMap<>(missingRequestsByGrade);
-            this.missingRequestsByStaffType = new HashMap<>(missingRequestsByStaffType);
+            this.missingRequestsByStaffType = new LinkedHashMap<>(missingRequestsByStaffType);
             this.missingRequestsByRoomType = new HashMap<>(missingRequestsByRoomType);
         }
 
@@ -1010,7 +1014,7 @@ public class SchoolAssignmentService {
             this.incompleteRate = total > 0 ? (double) incomplete / total : 0;
             this.missingRequestsByClass = new HashMap<>(missingRequestsByClass);
             this.missingRequestsByGrade = new HashMap<>(missingRequestsByGrade);
-            this.missingRequestsByStaffType = new HashMap<>(missingRequestsByStaffType);
+            this.missingRequestsByStaffType = new LinkedHashMap<>(missingRequestsByStaffType);
             this.missingRequestsByRoomType = new HashMap<>(missingRequestsByRoomType);
         }
     }

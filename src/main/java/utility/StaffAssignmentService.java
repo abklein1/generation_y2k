@@ -198,7 +198,7 @@ public class StaffAssignmentService {
      * @return map of staff type to count
      */
     public static Map<StaffType, Integer> getStaffByType(StaffPool pool, StandardSchool school) {
-        Map<StaffType, Integer> counts = new HashMap<>();
+        Map<StaffType, Integer> counts = new LinkedHashMap<>();
 
         for (Staff staff : pool.getStaffBySchool(school)) {
             Enum<?> typeEnum = staff.teacherStatistics.getStaffType();
@@ -619,7 +619,9 @@ public class StaffAssignmentService {
      */
     public static Map<StaffType, Integer> getStaffingShortages(StaffPool pool, StandardSchool school,
             Map<StaffType, Integer> staffNeeds) {
-        Map<StaffType, Integer> shortages = new HashMap<>();
+        // Generated staff are handed out in this map's order, so it must not
+        // depend on enum hash codes.
+        Map<StaffType, Integer> shortages = new LinkedHashMap<>();
         Map<StaffType, Integer> current = getStaffByType(pool, school);
 
         for (Map.Entry<StaffType, Integer> need : staffNeeds.entrySet()) {
@@ -708,7 +710,7 @@ public class StaffAssignmentService {
      * @return map of staff type to number needed
      */
     public static Map<StaffType, Integer> calculateInitialStaffDemand(int studentCap, StandardSchool school) {
-        Map<StaffType, Integer> demand = new HashMap<>();
+        Map<StaffType, Integer> demand = new LinkedHashMap<>();
 
         // Scheduling parameters - in a 4x4 block schedule, each teacher teaches
         // up to 4 periods per semester (8 per year). We use 4 as the divisor to

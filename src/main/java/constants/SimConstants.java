@@ -1601,6 +1601,19 @@ public final class SimConstants {
     public static final double RADIO_REACTION_RELAXATION_RECOVERY = 0.5;
     // Reaction flavor templates live in Resources/Radio/reaction_messages.json.
 
+    // ==================== Personality traits ====================
+    // Trait definitions (conflicts, roll weights, branch biases, modifiers)
+    // live in Resources/Personality/personality_traits.json. Every student
+    // rolls one classroom trait and one social trait; this is the chance of
+    // a third trait from either category.
+    public static final double PERSONALITY_TRAIT_THIRD_TRAIT_CHANCE = 0.4;
+    // Roll-weight multiplier for a trait that synergizes with one the
+    // student already holds.
+    public static final double PERSONALITY_TRAIT_SYNERGY_MULTIPLIER = 1.5;
+    // Floor for a stat-driven roll weight, so stats make a trait unlikely
+    // but never impossible.
+    public static final double PERSONALITY_TRAIT_MIN_ROLL_WEIGHT = 0.1;
+
     private SimConstants() {
     }
 }

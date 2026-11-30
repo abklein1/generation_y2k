@@ -47,6 +47,15 @@ public class NameLoader {
     private static final HashMap<Integer, Character> gender1988 = new HashMap<>();
     private static final HashMap<Integer, Character> gender1989 = new HashMap<>();
     private static final HashMap<Integer, Character> gender1990 = new HashMap<>();
+    /** Birth year the shared (non-cached) name maps currently hold, or null. */
+    private static String sharedYear;
+
+    private static boolean hasOwnCache(String year) {
+        return switch (year) {
+            case "1986", "1987", "1988", "1989", "1990" -> true;
+            default -> false;
+        };
+    }
 
     // TODO: this is some nasty code to refactor, but for performance
     public static void readCSVFirst(String birth) {
@@ -54,6 +63,18 @@ public class NameLoader {
         String csvFirst = basePath + "yob" + birth + ".txt";
         BufferedReader fr = null;
         int iterator = 0;
+
+        if (!hasOwnCache(birth)) {
+            // Every other birth year is loaded into the same three maps. Empty
+            // them first: rows left over from a longer file would stay at the
+            // end and mix another year's names into this one, so the name
+            // picked for a seed depended on which years were loaded earlier
+            // (including by a previously generated world).
+            firstNames.clear();
+            frequency.clear();
+            gender.clear();
+            sharedYear = null;
+        }
 
         try {
             fr = new BufferedReader(ResourceAccess.reader(csvFirst));
@@ -104,6 +125,9 @@ public class NameLoader {
                 }
 
             }
+            if (!hasOwnCache(birth) && iterator > 0) {
+                sharedYear = birth;
+            }
         } catch (Exception e) {
             e.printStackTrace();
         } finally {
@@ -127,7 +151,9 @@ public class NameLoader {
 
     // TODO: bad code to refactor later for readability
     public static String nameGenerator(String year, String genderR) {
-        if (Integer.parseInt(year) < 1986) {
+        // Make sure the shared maps hold the requested year, whatever was
+        // loaded before this call.
+        if (!hasOwnCache(year) && !year.equals(sharedYear)) {
             readCSVFirst(year);
         }
 

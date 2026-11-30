@@ -12,10 +12,13 @@ import utility.GameRandom;
 
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @DisplayName("SaveGameService")
 class SaveGameServiceTest {
@@ -74,6 +77,7 @@ class SaveGameServiceTest {
         student.getEntityState().setCurrentActivity(ActivityType.TEXTING);
         student.getEntityState().setHunger(42.5);
         student.getEntityState().setFloorPosition(3, 4);
+        student.studentStatistics.setPersonalityTraits(List.of("studious", "outgoing"));
         students.put(7, student);
 
         HashMap<Integer, Staff> staff = new HashMap<>();
@@ -106,6 +110,9 @@ class SaveGameServiceTest {
         assertEquals(42.5, loaded.getStudents().get(7).getEntityState().getHunger());
         assertEquals(3, loaded.getStudents().get(7).getEntityState().getFloorPosition()[0]);
         assertEquals(4, loaded.getStudents().get(7).getEntityState().getFloorPosition()[1]);
+        assertEquals(List.of("studious", "outgoing"),
+                loaded.getStudents().get(7).studentStatistics.getPersonalityTraits(),
+                "Personality traits should survive a save and load");
         assertEquals("Morgan", loaded.getStaff().get(2).teacherName.getFirstName());
         assertEquals(ActivityType.TEACHING,
                 loaded.getStaff().get(2).getEntityState().getCurrentActivity());
@@ -118,6 +125,45 @@ class SaveGameServiceTest {
         GameRandom.restoreState(loaded.getRandomState());
         assertEquals(expectedNextRoll, GameRandom.nextInt(10_000),
                 "Loaded checkpoint should continue random events from the saved point");
+    }
+
+    @Test
+    @DisplayName("Should load a student saved before personality traits existed as trait-less")
+    void testLegacyStudentWithoutTraitsLoadsAsTraitless() throws Exception {
+        GameRandom.reset();
+        GameRandom.initialize(2468L);
+
+        HashMap<Integer, Student> students = new HashMap<>();
+        Student student = new Student();
+        student.studentName.setFirstName("Lee");
+        student.studentName.setLastName("Legacy");
+        // Older saves have no personalityTraits field, which deserializes
+        // as null rather than an empty list.
+        java.lang.reflect.Field traits =
+                utility.StudentStatistics.class.getDeclaredField("personalityTraits");
+        traits.setAccessible(true);
+        traits.set(student.studentStatistics, null);
+        students.put(1, student);
+
+        SaveGameData data = new SaveGameData(2468L, GameRandom.captureState(),
+                new Time(), null, new StandardSchool(), students,
+                new HashMap<Integer, Staff>(), null, new SocialLinkSnapshot(),
+                new SimulationRuntimeSnapshot(true, 2, 1, 0, 0, 8, -1, false, false),
+                null);
+        Path savePath = tempDir.resolve("legacy-traits.dat");
+        SaveGameService.save(data, savePath);
+        HashMap<Integer, Student> loaded = SaveGameService.load(savePath).getStudents();
+
+        Student legacy = loaded.get(1);
+        assertTrue(legacy.studentStatistics.getPersonalityTraits().isEmpty());
+        assertFalse(legacy.studentStatistics.hasPersonalityTraits());
+
+        // Rebuilding the simulation state backfills the missing traits.
+        new simulation.EntityStateManager(loaded, new HashMap<Integer, Staff>(),
+                new StandardSchool(), new Time()).rebuildTransientState();
+        assertTrue(legacy.studentStatistics.hasPersonalityTraits(),
+                "Loading a legacy save should roll traits for trait-less students");
+        assertNotNull(legacy.getBehaviorTree());
     }
 
     @Test

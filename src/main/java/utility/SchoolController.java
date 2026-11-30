@@ -410,8 +410,11 @@ public class SchoolController implements InspectionNavigator {
             simulationEngine.setTown(town);
         }
 
-        // Generate FM radio stations for the town once a school exists.
-        if (radio == null && standardSchool != null) {
+        // Generate FM radio stations for the newly generated town. This runs
+        // once per generated world, so always build a fresh dial: keeping the
+        // previous world's stations made a seed's radio depend on what was
+        // generated before it in the same session.
+        if (standardSchool != null) {
             radio = RadioStationGenerator.generate(standardSchool.getSchoolName(),
                     new java.util.Random(GameRandom.getSeed()));
             logRadioGeneration(radio);
@@ -2002,6 +2005,9 @@ public class SchoolController implements InspectionNavigator {
             publish("Assigning orientation demographics...");
             OrientationAssigner.assignOrientations(studentHashMap);
 
+            publish("Assigning personality traits...");
+            utility.personality.PersonalityTraitAssigner.assignAll(studentHashMap);
+
             publish("Applying clique-aware piercings...");
             StudentPopGenerator.applyAllPiercingAttributes(studentHashMap);
 
@@ -2123,6 +2129,9 @@ public class SchoolController implements InspectionNavigator {
 
             publish("Assigning orientation demographics...");
             OrientationAssigner.assignOrientations(studentHashMap);
+
+            publish("Assigning personality traits...");
+            utility.personality.PersonalityTraitAssigner.assignAll(studentHashMap);
 
             publish("Applying clique-aware piercings...");
             StudentPopGenerator.applyAllPiercingAttributes(studentHashMap);

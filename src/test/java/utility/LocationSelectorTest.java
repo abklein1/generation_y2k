@@ -71,6 +71,32 @@ class LocationSelectorTest {
     }
 
     @Test
+    @DisplayName("A school keeps its region however often it is asked for")
+    void testPickIsStableForSeedAndName() {
+        GameRandom.reset();
+        GameRandom.initialize(2024L);
+        String first = LocationSelector.pick("Generic High");
+        GameRandom.nextInt(100);
+        String second = LocationSelector.pick("Generic High");
+
+        assertEquals(first, second, "Weather and radio must agree on the school's region");
+    }
+
+    @Test
+    @DisplayName("Picking a region does not advance the shared random stream")
+    void testPickDoesNotAdvanceSharedStream() {
+        GameRandom.reset();
+        GameRandom.initialize(2024L);
+        int expected = GameRandom.nextInt(1_000_000);
+
+        GameRandom.reset();
+        GameRandom.initialize(2024L);
+        LocationSelector.pick("Generic High");
+
+        assertEquals(expected, GameRandom.nextInt(1_000_000));
+    }
+
+    @Test
     @DisplayName("East-of-Mississippi regions are correctly classified")
     void testEastClassification() {
         for (String region : List.of(LocationSelector.CHICAGO,

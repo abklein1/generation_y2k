@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -80,7 +81,7 @@ public class ClassroomDisciplineService {
     private final List<MisbehaviorReport> reports = new ArrayList<>();
     private final Map<Student, Integer> talkingNotices = new HashMap<>();
     private final Map<Room, Integer> calmTicksByRoom = new HashMap<>();
-    private final Set<Student> disciplinedThisTick = new HashSet<>();
+    private final Set<Student> disciplinedThisTick = new LinkedHashSet<>();
 
     // ==================== Tick / period lifecycle ====================
 
@@ -347,7 +348,7 @@ public class ClassroomDisciplineService {
      * @return an unmodifiable snapshot of this tick's disciplined students
      */
     public Set<Student> getDisciplinedStudents() {
-        return Collections.unmodifiableSet(new HashSet<>(disciplinedThisTick));
+        return Collections.unmodifiableSet(new LinkedHashSet<>(disciplinedThisTick));
     }
 
     // ==================== Detection contest ====================

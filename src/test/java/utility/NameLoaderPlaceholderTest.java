@@ -3,6 +3,10 @@ package utility;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -42,6 +46,30 @@ class NameLoaderPlaceholderTest {
         assertFalse(NameLoader.isPlaceholderFirstName("Babe"));
         assertFalse(NameLoader.isPlaceholderFirstName(null));
         assertFalse(NameLoader.isPlaceholderFirstName(""));
+    }
+
+    @Test
+    @DisplayName("Names for a birth year do not depend on the years loaded before it")
+    void testNamesIgnorePreviouslyLoadedYears() {
+        List<String> first = namesForYear("1950");
+
+        // 2000 has far more rows than 1950; none of them may linger.
+        NameLoader.nameGenerator("2000", "Male");
+        List<String> afterLargerYear = namesForYear("1950");
+
+        assertEquals(first, afterLargerYear,
+                "The same seed should draw the same 1950 names whatever year was loaded before");
+    }
+
+    private static List<String> namesForYear(String year) {
+        GameRandom.reset();
+        GameRandom.initialize(42L);
+        List<String> names = new ArrayList<>();
+        for (int i = 0; i < 200; i++) {
+            names.add(NameLoader.nameGenerator(year, "Male"));
+            names.add(NameLoader.nameGenerator(year, "Female"));
+        }
+        return names;
     }
 
     @Test

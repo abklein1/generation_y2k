@@ -222,11 +222,51 @@ class AcademicProgressServiceTest {
         assertFalse(AcademicProgressService.hasAcademicPressure(student, "Algebra I", time));
     }
 
+    @Test
+    @DisplayName("Only exams create pressure for students with the Daydreamer trait")
+    void daydreamerTraitOnlyReactsToExams() {
+        Time time = new Time();
+
+        Student daydreamer = createStudentWithStats(100, 60, 50, 50, 60);
+        daydreamer.studentStatistics.setPersonalityTraits(java.util.List.of("daydreamer", "loyal"));
+        addClassWithQuizIn2Days(daydreamer, time);
+        assertFalse(AcademicProgressService.hasAcademicPressure(daydreamer, "Algebra I", time),
+                "A quiz should not register for a Daydreamer");
+
+        Student daydreamerBeforeExam = createStudentWithStats(100, 60, 50, 50, 60);
+        daydreamerBeforeExam.studentStatistics.setPersonalityTraits(java.util.List.of("daydreamer"));
+        addClassWithAssessment(daydreamerBeforeExam, AssessmentType.MIDTERM,
+                time.getDayCounter() + 2);
+        assertTrue(AcademicProgressService.hasAcademicPressure(daydreamerBeforeExam, "Algebra I", time),
+                "An exam should still register for a Daydreamer");
+    }
+
+    @Test
+    @DisplayName("Daydreamer-like stats without the trait still feel quiz pressure")
+    void daydreamerStatsAloneNoLongerSuppressPressure() {
+        Time time = new Time();
+
+        // High curiosity and determination under 45: the stat profile the
+        // old inline check treated as a daydreamer. Responsibility keeps
+        // the student out of the separate apathy check.
+        Student curious = createStudentWithStats(100, 40, 50, 50, 70);
+        curious.studentStatistics.setCuriosity(90);
+        assertFalse(AcademicProgressService.isAcademicallyApathetic(curious));
+        addClassWithQuizIn2Days(curious, time);
+
+        assertTrue(AcademicProgressService.hasAcademicPressure(curious, "Algebra I", time),
+                "The Daydreamer trait, not stats, decides who ignores quizzes");
+    }
+
     private void addClassWithQuizIn2Days(Student student, Time time) {
         addClassWithQuiz(student, time.getDayCounter() + 2);
     }
 
     private void addClassWithQuiz(Student student, int quizDay) {
+        addClassWithAssessment(student, AssessmentType.QUIZ, quizDay);
+    }
+
+    private void addClassWithAssessment(Student student, AssessmentType type, int day) {
         Staff teacher = createTeacher(10, 100, 50);
         entity.TeacherBlock teacherBlock = new entity.TeacherBlock();
         teacherBlock.setBlockNumber(1);
@@ -237,8 +277,8 @@ class AcademicProgressServiceTest {
                 entity.academic.LessonPlanTemplate
                         .forCategory(entity.academic.CourseCategory.CORE_ACADEMIC).getWeights(),
                 2,
-                java.util.List.of(new entity.academic.ScheduledAssessment("quiz_p",
-                        entity.academic.AssessmentType.QUIZ, "Quiz 1", quizDay, 50))));
+                java.util.List.of(new entity.academic.ScheduledAssessment("assessment_p",
+                        type, "Assessment 1", day, 50))));
         teacher.teacherStatistics.addTeacherSchedule(teacherBlock);
         addScheduledClass(student, "Algebra I", "Fall", teacher);
     }

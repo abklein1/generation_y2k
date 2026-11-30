@@ -7,12 +7,12 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Random;
 
 import constants.SimConstants;
+import utility.GameRandom;
 import utility.LocationSelector;
 import utility.io.ResourceAccess;
-
-import static utility.Randomizer.setRandom;
 
 public class Weather {
     private static final String CSV_FILE_PATH_BASE = "/Resources/Weather/";
@@ -118,7 +118,12 @@ public class Weather {
         return weatherData;
     }
 
-    public static WeatherPatterns determineWeatherPattern(Map<String, String> weatherData, String time) {
+    /**
+     * @param choice a roll from 0 to 100 that picks among the patterns
+     *               fitting the day's readings
+     */
+    public static WeatherPatterns determineWeatherPattern(Map<String, String> weatherData, String time,
+            int choice) {
 
         if (weatherData == null || weatherData.isEmpty()) {
             return WeatherPatterns.NOT_AVAILABLE;
@@ -129,12 +134,10 @@ public class Weather {
         double tmax = Double.parseDouble(weatherData.getOrDefault("TMAX", "-9999")) / 10.0;
         double tmin = Double.parseDouble(weatherData.getOrDefault("TMIN", "-9999")) / 10.0;
         double awnd = Double.parseDouble(weatherData.getOrDefault("AWND", "0"));
-        int choice;
         //TODO: figure out what to do with WT values
 
         // Day conditions
         if (time.equals("AM")) {
-            choice = setRandom(0, 100);
             // light rain and no snow
             if (prcp < 25 && prcp > 0 && snow == 0 && tmin > 0) {
                 // Wind
@@ -417,7 +420,6 @@ public class Weather {
             }
             // Night
         } else {
-            choice = setRandom(0, 100);
             // light rain and no snow
             if (prcp < 25 && prcp > 0 && snow == 0 && tmin > 0) {
                 // Wind
@@ -721,8 +723,14 @@ public class Weather {
 
     public WeatherPatterns[] determineWeatherAMPM(Date date) {
         Map<String, String> weatherData = parseCSV(date);
-        WeatherPatterns AM = determineWeatherPattern(weatherData, "AM");
-        WeatherPatterns PM = determineWeatherPattern(weatherData, "PM");
+        // A day's conditions belong to the world and the date. They are rolled
+        // from their own generator so that showing the forecast (at day end,
+        // after loading a save) gives the same answer every time and never
+        // shifts the shared random stream the simulation runs on.
+        String day = new SimpleDateFormat("MM/dd/yyyy").format(date);
+        Random dayRandom = GameRandom.derive("weather", location, day);
+        WeatherPatterns AM = determineWeatherPattern(weatherData, "AM", dayRandom.nextInt(101));
+        WeatherPatterns PM = determineWeatherPattern(weatherData, "PM", dayRandom.nextInt(101));
         return new WeatherPatterns[]{AM, PM};
     }
 

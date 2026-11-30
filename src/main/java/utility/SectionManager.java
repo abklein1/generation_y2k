@@ -45,7 +45,9 @@ public class SectionManager {
             this.teacher = teacher;
             this.teacherBlock = teacherBlock;
             this.capacity = capacity;
-            this.enrolledStudents = new HashSet<>();
+            // Enrollment order decides which student is moved first when
+            // sections are rebalanced, so it has to be the same on every run.
+            this.enrolledStudents = new LinkedHashSet<>();
         }
 
         public void addStudent(Student student) {

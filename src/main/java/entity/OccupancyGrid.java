@@ -4,7 +4,7 @@ import utility.GameRandom;
 
 import java.io.Serializable;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -24,7 +24,9 @@ public class OccupancyGrid implements Serializable {
         this.rows = Math.max(1, rows);
         this.cols = Math.max(1, cols);
         this.cells = new Student[this.rows][this.cols];
-        this.positions = new HashMap<>();
+        // Occupants are listed in arrival order. Students pick who to talk
+        // to from that list, so it must not depend on object hash codes.
+        this.positions = new LinkedHashMap<>();
     }
 
     public int getRows() {

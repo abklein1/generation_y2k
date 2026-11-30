@@ -125,6 +125,10 @@ public class StudentStatistics implements PStatistics {
     // Charisma-driven unique physical/behavioral traits
     private List<String> uniqueTraits;
 
+    // Personality trait IDs from personality_traits.json (two or three per
+    // student). Null on saves made before personality traits existed.
+    private List<String> personalityTraits;
+
     // Favorite bands drawn from the genres this student's clique likes most.
     // Drives band merch generation and flavor text.
     private List<String> favoriteBands;
@@ -211,6 +215,7 @@ public class StudentStatistics implements PStatistics {
         this.hairHighlights = null;
         this.hairStyle = null;
         this.uniqueTraits = new ArrayList<>();
+        this.personalityTraits = new ArrayList<>();
         this.favoriteBands = new ArrayList<>();
         this.currentOutfit = new Outfit();
     }
@@ -693,6 +698,28 @@ public class StudentStatistics implements PStatistics {
 
     public void setUniqueTraits(List<String> traits) {
         this.uniqueTraits = new ArrayList<>(traits);
+    }
+
+    /**
+     * The IDs of this student's personality traits, as defined in
+     * {@code personality_traits.json}. Empty for a student who has none,
+     * including one loaded from a save made before traits existed.
+     *
+     * @return an unmodifiable list of trait IDs (never null)
+     */
+    public List<String> getPersonalityTraits() {
+        if (this.personalityTraits == null) {
+            return Collections.emptyList();
+        }
+        return Collections.unmodifiableList(this.personalityTraits);
+    }
+
+    public void setPersonalityTraits(List<String> traitIds) {
+        this.personalityTraits = traitIds != null ? new ArrayList<>(traitIds) : new ArrayList<>();
+    }
+
+    public boolean hasPersonalityTraits() {
+        return this.personalityTraits != null && !this.personalityTraits.isEmpty();
     }
 
     public List<String> getFavoriteBands() {

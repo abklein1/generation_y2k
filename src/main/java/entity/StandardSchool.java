@@ -536,10 +536,13 @@ public class StandardSchool implements SchoolPlan {
         // Generate random month (0-11) and day
         int month = setRandom(0, 11);
 
-        // Determine max days for the month
+        // Determine max days for the month. Start from a cleared calendar:
+        // otherwise today's day-of-month carries over, and on the 29th-31st it
+        // rolls short months into the next one, so the founded date would
+        // depend on the day the world was generated.
         Calendar cal = Calendar.getInstance();
-        cal.set(Calendar.YEAR, year);
-        cal.set(Calendar.MONTH, month);
+        cal.clear();
+        cal.set(year, month, 1);
         int maxDay = cal.getActualMaximum(Calendar.DAY_OF_MONTH);
         int day = setRandom(1, maxDay);
 

@@ -25,6 +25,9 @@ import entity.academic.Transcript;
 import entity.academic.TranscriptEntry;
 import utility.music.MusicPreference;
 import utility.music.MusicTaste;
+import utility.personality.PersonalityTrait;
+import utility.personality.PersonalityTraitLoader;
+import utility.personality.PersonalityTraitSet;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
@@ -34,6 +37,7 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.text.DecimalFormat;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -235,6 +239,10 @@ public class Inspector {
                 sb.append(" Secondary: ").append(secondary).append(".");
             }
             sb.append("\n");
+        }
+        String personality = buildPersonalitySentence(student);
+        if (personality != null) {
+            sb.append(personality).append("\n");
         }
         sb.append(firstName).append(" was born on ").append(birth).append(".\n");
 
@@ -635,7 +643,7 @@ public class Inspector {
      * @param student the student to build stats for
      * @return the formatted stats text
      */
-    private static String buildStudentStatsText(Student student) {
+    static String buildStudentStatsText(Student student) {
         StringBuilder sb = new StringBuilder();
         String firstName = student.studentName.getFirstName();
         boolean hasBraces = student.studentStatistics.getHasBraces();
@@ -682,6 +690,9 @@ public class Inspector {
         sb.append("\n   Responsibility: ").append(student.studentStatistics.getResponsibility());
         sb.append("\n   Open-Mindedness: ").append(student.studentStatistics.getOpenMindedness()).append("\n");
 
+        // Personality traits
+        appendPersonalityTraits(sb, student);
+
         // Physiological needs
         EntityState entityState = student.getEntityState();
         if (entityState != null) {
@@ -718,6 +729,68 @@ public class Inspector {
         }
 
         return sb.toString();
+    }
+
+    /**
+     * Appends the "Personality Traits" section of the stats text: one line
+     * per trait with its display name and description. The section is
+     * always present so a student without traits is visible as "(none)",
+     * and a stored trait that is no longer defined is listed by its ID
+     * rather than dropped.
+     */
+    private static void appendPersonalityTraits(StringBuilder sb, Student student) {
+        sb.append("\nPersonality Traits:\n");
+        List<String> traitIds = student.studentStatistics.getPersonalityTraits();
+        if (traitIds.isEmpty()) {
+            sb.append("   (none)\n");
+            return;
+        }
+        PersonalityTraitSet traitSet = PersonalityTraitLoader.load();
+        for (String traitId : traitIds) {
+            PersonalityTrait trait = traitSet.get(traitId);
+            sb.append("   ");
+            if (trait != null) {
+                sb.append(trait.getName()).append(" - ").append(trait.getDescription());
+            } else {
+                sb.append(traitId);
+            }
+            sb.append("\n");
+        }
+    }
+
+    /**
+     * Builds the one-sentence personality summary for the description
+     * text, e.g. "Kayla's personality traits are Studious and Outgoing."
+     * A trait that is no longer defined is named by its stored ID.
+     *
+     * @param student the student to describe
+     * @return the sentence, or null when the student has no traits
+     */
+    static String buildPersonalitySentence(Student student) {
+        List<String> traitIds = student.studentStatistics.getPersonalityTraits();
+        if (traitIds.isEmpty()) {
+            return null;
+        }
+        PersonalityTraitSet traitSet = PersonalityTraitLoader.load();
+        List<String> names = new ArrayList<>();
+        for (String traitId : traitIds) {
+            PersonalityTrait trait = traitSet.get(traitId);
+            names.add(trait != null ? trait.getName() : traitId);
+        }
+        return student.studentName.getFirstName() + "'s personality "
+                + (names.size() == 1 ? "trait is " : "traits are ")
+                + joinWithAnd(names) + ".";
+    }
+
+    /**
+     * Joins items as prose: "A", "A and B", or "A, B, and C".
+     */
+    private static String joinWithAnd(List<String> items) {
+        if (items.size() <= 2) {
+            return String.join(" and ", items);
+        }
+        return String.join(", ", items.subList(0, items.size() - 1))
+                + ", and " + items.get(items.size() - 1);
     }
 
     /**

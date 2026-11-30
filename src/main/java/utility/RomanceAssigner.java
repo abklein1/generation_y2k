@@ -554,7 +554,7 @@ public final class RomanceAssigner {
      * have no gendered attraction gate in this model (their participation is
      * throttled separately).
      */
-    static boolean attractedTo(Student source, Student target) {
+    public static boolean attractedTo(Student source, Student target) {
         String sourceGender = source.studentStatistics.getGender();
         String targetGender = target.studentStatistics.getGender();
         if (sourceGender == null || targetGender == null) {

@@ -2,6 +2,7 @@ package entity;
 
 import java.io.Serializable;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -29,7 +30,7 @@ public class StaffPool implements Serializable {
      */
     public StaffPool() {
         this.allStaff = new HashMap<>();
-        this.staffAssignments = new HashMap<>();
+        this.staffAssignments = new LinkedHashMap<>();
         this.nextStaffId = 0;
     }
 

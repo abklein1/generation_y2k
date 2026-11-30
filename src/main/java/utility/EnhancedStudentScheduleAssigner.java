@@ -157,7 +157,8 @@ public class EnhancedStudentScheduleAssigner {
         for (Student student : studentHashMap.values()) {
             List<String> studentClasses = StudentClassDeterminer.determineStudentClasses(student);
             for (String className : studentClasses) {
-                classDemand.computeIfAbsent(className, k -> new HashSet<>()).add(student);
+                // Waitlists are served in this order, so keep it stable.
+                classDemand.computeIfAbsent(className, k -> new LinkedHashSet<>()).add(student);
             }
         }
 

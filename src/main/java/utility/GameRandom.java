@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.Serializable;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Random;
@@ -194,6 +195,25 @@ public class GameRandom {
     public static <T> void shuffle(List<T> list) {
         ensureInitialized();
         Collections.shuffle(list, random);
+    }
+
+    /**
+     * Creates a separate generator for one named purpose, derived from the
+     * world seed. Use it for values that must come out the same no matter
+     * when or how often they are asked for (the town's region, the weather
+     * on a date). Drawing those from the shared stream would shift every
+     * later draw depending on who asked and when.
+     *
+     * @param key what the generator is for; pass only strings and numbers,
+     *            whose hash codes are the same on every run
+     * @return a generator that is identical for the same seed and key
+     */
+    public static Random derive(Object... key) {
+        ensureInitialized();
+        long z = currentSeed ^ (0x9E3779B97F4A7C15L * Arrays.hashCode(key));
+        z = (z ^ (z >>> 30)) * 0xBF58476D1CE4E5B9L;
+        z = (z ^ (z >>> 27)) * 0x94D049BB133111EBL;
+        return new Random(z ^ (z >>> 31));
     }
 
     /**

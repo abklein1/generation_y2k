@@ -1,6 +1,7 @@
 package simulation;
 
 import behavior.BehaviorContext;
+import behavior.PersonalityProfile;
 import entity.ActivityType;
 import entity.EntityState;
 import entity.Student;
@@ -8,11 +9,13 @@ import utility.CrushDeveloper;
 import utility.GameRandom;
 import utility.RomanceUpdater;
 import utility.SocialLinkConnector;
+import utility.personality.PersonalityModifier;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -153,19 +156,27 @@ public class InteractionManager {
             return;
         }
 
+        // Personality traits can add to the score (an assertive student) or
+        // make the initiator give way to everyone who does not (a
+        // permissive one).
+        PersonalityProfile profile = PersonalityProfile.of(initiator);
         int determination = initiator.studentStatistics.getDetermination();
         int charisma = initiator.studentStatistics.getCharisma();
-        int priorityScore = determination + charisma;
+        int priorityScore = determination + charisma
+                + (int) Math.round(profile.modifier(PersonalityModifier.INTERACTION_PRIORITY_BONUS));
+        boolean yields = profile.flag(PersonalityModifier.YIELDS_IN_CONFLICTS);
 
         pendingInteractions.add(new PendingInteraction(initiator, target, intendedActivity,
-                priorityScore, subject));
+                priorityScore, yields, subject));
     }
 
     /**
      * Resolves all pending interactions for this tick.
      *
      * <p>
-     * Interactions are sorted by priority (DET + CHR) in descending order.
+     * Interactions are sorted by priority (DET + CHR, plus any personality
+     * trait bonus) in descending order, with initiators whose traits make
+     * them yield placed after everyone who does not.
      * The highest-priority student gets their interaction confirmed first.
      * Any subsequent interaction involving an already-occupied student (as either
      * initiator or target) is denied.
@@ -183,13 +194,16 @@ public class InteractionManager {
      *         even if their own behavior tree did not tick.
      */
     public Set<Student> resolveInteractions() {
-        Set<Student> confirmedTargets = new HashSet<>();
+        Set<Student> confirmedTargets = new LinkedHashSet<>();
         if (pendingInteractions.isEmpty()) {
             return confirmedTargets;
         }
 
-        // Sort by priority descending (highest DET + CHR first)
-        pendingInteractions.sort(Comparator.comparingInt(PendingInteraction::getPriorityScore).reversed());
+        // Yielding initiators go after everyone else; within each group sort
+        // by priority descending (highest DET + CHR first). The sort is
+        // stable, so equal entries keep their registration order.
+        pendingInteractions.sort(Comparator.comparing(PendingInteraction::isYielding)
+                .thenComparing(Comparator.comparingInt(PendingInteraction::getPriorityScore).reversed()));
 
         // Track which students are occupied (either as initiator or target)
         Set<Student> occupied = new HashSet<>();
@@ -504,6 +518,7 @@ public class InteractionManager {
         private final Student target;
         private final ActivityType intendedActivity;
         private final int priorityScore;
+        private final boolean yielding;
         private final Student subject;
 
         /**
@@ -512,17 +527,26 @@ public class InteractionManager {
          * @param initiator        the student initiating the interaction
          * @param target           the student being interacted with
          * @param intendedActivity the type of social activity
-         * @param priorityScore    the initiator's combined DET + CHR
+         * @param priorityScore    the initiator's combined DET + CHR plus
+         *                         any personality trait bonus
+         * @param yielding         whether the initiator gives way to every
+         *                         initiator who does not yield
          * @param subject          the third student the interaction is about
          *                         (e.g. the rival being badmouthed), or null
          */
         public PendingInteraction(Student initiator, Student target,
-                ActivityType intendedActivity, int priorityScore, Student subject) {
+                ActivityType intendedActivity, int priorityScore, boolean yielding,
+                Student subject) {
             this.initiator = initiator;
             this.target = target;
             this.intendedActivity = intendedActivity;
             this.priorityScore = priorityScore;
+            this.yielding = yielding;
             this.subject = subject;
+        }
+
+        public boolean isYielding() {
+            return yielding;
         }
 
         public Student getInitiator() {

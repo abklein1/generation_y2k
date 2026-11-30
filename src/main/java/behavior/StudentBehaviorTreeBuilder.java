@@ -9,117 +9,101 @@ import entity.Student;
 import entity.Town;
 import simulation.InteractionManager;
 import utility.AcademicProgressService;
+import utility.personality.PersonalityBranch;
+import utility.personality.PersonalityModifier;
 
 import java.util.ArrayList;
 
 /**
- * Builds behavior trees for students based on their stats.
- * Different personality types get different behavior tree structures.
+ * Builds behavior trees for students based on their personality traits.
+ *
+ * <p>Every student's tree has the same fixed frame (urgent needs, an
+ * in-progress assessment, academic pressure, and the fallbacks). Between
+ * those, the order of the optional branches comes from the student's
+ * {@link PersonalityProfile}: each branch has a base score, the student's
+ * traits add or subtract from it, branches at or below zero are left out,
+ * and the rest are tried highest score first. Traits also shift the
+ * determination and boredom thresholds and decide which social actions
+ * and gates a branch uses.</p>
+ *
+ * <p>A student with no traits gets the base scores unchanged.</p>
  */
 public class StudentBehaviorTreeBuilder {
-    
+
+    // Thresholds before any trait delta is applied.
+    private static final int STUDIOUS_DETERMINATION_THRESHOLD = 50;
+    private static final int ENGAGED_DETERMINATION_THRESHOLD = 60;
+    private static final int BOREDOM_THRESHOLD = 50;
+
     /**
      * Builds a complete behavior tree for a student.
-     * The tree structure is influenced by the student's stats.
+     * The tree structure is decided by the student's personality traits.
      *
      * @param student the student to build a tree for
      * @return the constructed behavior tree
      */
     public static BehaviorTree buildTree(Student student) {
-        // Determine student personality type based on stats
-        PersonalityType type = determinePersonalityType(student);
-        
-        BehaviorNode root = buildRootSelector(student, type);
+        PersonalityProfile profile = PersonalityProfile.of(student);
+
+        BehaviorNode root = buildRootSelector(student, profile);
         return new BehaviorTree(student.toString() + "'s BehaviorTree", root);
     }
-    
-    /**
-     * Determines the student's personality type based on their stats.
-     */
-    private static PersonalityType determinePersonalityType(Student student) {
-        int determination = student.studentStatistics.getDetermination();
-        int charisma = student.studentStatistics.getCharisma();
-        int intelligence = student.studentStatistics.getIntelligence();
-        int curiosity = student.studentStatistics.getCuriosity();
-        
-        // Studious: High determination and intelligence
-        if (determination >= 60 && intelligence >= 110) {
-            return PersonalityType.STUDIOUS;
-        }
-        
-        // Social: High charisma, lower determination
-        if (charisma >= 60 && determination < 50) {
-            return PersonalityType.SOCIAL;
-        }
-        
-        // Daydreamer: High curiosity, lower determination
-        if (curiosity >= 60 && determination < 45) {
-            return PersonalityType.DAYDREAMER;
-        }
-        
-        // Troublemaker: Low determination, low responsibility
-        int responsibility = student.studentStatistics.getResponsibility();
-        if (determination < 35 && responsibility < 40) {
-            return PersonalityType.TROUBLEMAKER;
-        }
-        
-        // Default: Average student
-        return PersonalityType.AVERAGE;
-    }
-    
+
     /**
      * Builds the root selector node for the behavior tree.
      */
-    private static BehaviorNode buildRootSelector(Student student, PersonalityType type) {
+    private static BehaviorNode buildRootSelector(Student student, PersonalityProfile profile) {
         Selector root = new Selector("Root");
-        
+
         // Priority 1: Handle urgent needs (bathroom, etc.)
         root.addChild(buildUrgentNeedsSequence());
-        
+
         // Priority 2: Class behavior (when in class)
-        root.addChild(buildClassBehaviorSequence(student, type));
-        
+        root.addChild(buildClassBehaviorSequence(student, profile));
+
         // Priority 3: Non-class behavior (hallways, lunchroom, before/after school)
-        root.addChild(buildOutOfClassBehavior(type));
-        
+        root.addChild(buildOutOfClassBehavior(profile));
+
         // Priority 4: Default idle action
         root.addChild(new IdleActionNode());
-        
+
         return root;
     }
-    
+
     /**
      * Builds the sequence for handling urgent needs.
      */
     private static BehaviorNode buildUrgentNeedsSequence() {
         Sequence urgentNeeds = new Sequence("HandleUrgentNeeds");
-        
+
         urgentNeeds.addChild(new NeedsBathroomCondition());
         urgentNeeds.addChild(new AskToLeaveActionNode());
         urgentNeeds.addChild(new GoToBathroomActionNode());
-        
+
         return urgentNeeds;
     }
-    
+
     /**
-     * Builds the class behavior sequence based on personality type.
+     * Builds the class behavior sequence for the student's personality.
      */
-    private static BehaviorNode buildClassBehaviorSequence(Student student, PersonalityType type) {
+    private static BehaviorNode buildClassBehaviorSequence(Student student,
+                                                           PersonalityProfile profile) {
         Sequence classBehavior = new Sequence("ClassBehavior");
-        
+
         // First, check if in class
         classBehavior.addChild(new IsInClassCondition());
-        
+
         // Then, select class activity based on personality
-        classBehavior.addChild(buildClassActivitySelector(student, type));
-        
+        classBehavior.addChild(buildClassActivitySelector(student, profile));
+
         return classBehavior;
     }
-    
+
     /**
      * Builds the activity selector for class time.
      */
-    private static BehaviorNode buildClassActivitySelector(Student student, PersonalityType type) {
+    private static BehaviorNode buildClassActivitySelector(Student student,
+                                                           PersonalityProfile profile) {
         Selector activitySelector = new Selector("ClassActivities");
 
         // An in-progress quiz/test/exam overrides everything for every
@@ -131,45 +115,12 @@ public class StudentBehaviorTreeBuilder {
 
         // Academic pressure gets first chance to compete with social relief.
         activitySelector.addChild(buildAcademicPressureSequence());
-        
-        switch (type) {
-            case STUDIOUS:
-                activitySelector.addChild(buildStudiousSequence());
-                activitySelector.addChild(buildEngagedSequence(student));
-                activitySelector.addChild(buildBoredSequence());
-                break;
-                
-            case SOCIAL:
-                // Bold enough to pursue romantic drama even in class
-                activitySelector.addChild(buildJealousyBranch());
-                activitySelector.addChild(buildSocialSequence());
-                activitySelector.addChild(buildDistractedSequence());
-                activitySelector.addChild(buildEngagedSequence(student));
-                break;
-                
-            case DAYDREAMER:
-                activitySelector.addChild(buildBoredSequence());
-                activitySelector.addChild(buildDistractedSequence());
-                activitySelector.addChild(buildEngagedSequence(student));
-                break;
-                
-            case TROUBLEMAKER:
-                // Bold enough to pursue romantic drama even in class
-                activitySelector.addChild(buildJealousyBranch());
-                activitySelector.addChild(buildDistractedSequence());
-                activitySelector.addChild(buildSocialSequence());
-                activitySelector.addChild(buildBoredSequence());
-                break;
-                
-            case AVERAGE:
-            default:
-                // Average students use random selection weighted by stats
-                activitySelector.addChild(buildEngagedSequence(student));
-                activitySelector.addChild(buildDistractedSequence());
-                activitySelector.addChild(buildBoredSequence());
-                break;
+
+        // The optional branches, in the order the student's traits score them.
+        for (PersonalityBranch branch : profile.orderedBranches(PersonalityBranch.Scope.IN_CLASS)) {
+            activitySelector.addChild(buildClassBranch(branch, student, profile));
         }
-        
+
         // Final fallback: a student with nothing else to do in class sits and
         // pays attention instead of idling. Without this, a student whose
         // social options are blocked (e.g. the teacher just settled the class,
@@ -178,8 +129,32 @@ public class StudentBehaviorTreeBuilder {
         // Idle node and re-tick every single minute, spamming "Idle in
         // classroom" log lines for the rest of the period.
         activitySelector.addChild(new PayAttentionActionNode());
-        
+
         return activitySelector;
+    }
+
+    /**
+     * Builds one of the optional in-class branches.
+     */
+    private static BehaviorNode buildClassBranch(PersonalityBranch branch, Student student,
+                                                 PersonalityProfile profile) {
+        switch (branch) {
+            case CLASS_JEALOUSY:
+                // Bold enough to pursue romantic drama even in class
+                return buildJealousyBranch();
+            case CLASS_STUDIOUS:
+                return buildStudiousSequence(profile);
+            case CLASS_ENGAGED:
+                return buildEngagedSequence(student, profile);
+            case CLASS_SOCIAL:
+                return buildSocialSequence(profile);
+            case CLASS_DISTRACTED:
+                return buildDistractedSequence(profile);
+            case CLASS_BORED:
+                return buildBoredSequence(profile);
+            default:
+                throw new IllegalArgumentException("Not an in-class branch: " + branch);
+        }
     }
 
     private static BehaviorNode buildAcademicPressureSequence() {
@@ -222,86 +197,96 @@ public class StudentBehaviorTreeBuilder {
         jealousy.addChild(response);
         return jealousy;
     }
-    
+
     /**
-     * Builds a sequence for engaged/studious behavior.
+     * Builds a sequence for studious behavior (taking notes).
      */
-    private static BehaviorNode buildStudiousSequence() {
+    private static BehaviorNode buildStudiousSequence(PersonalityProfile profile) {
         Sequence studious = new Sequence("StudiousBehavior");
-        studious.addChild(new HasHighDeterminationCondition(50));
+        studious.addChild(new HasHighDeterminationCondition(
+                STUDIOUS_DETERMINATION_THRESHOLD + determinationDelta(profile)));
         studious.addChild(new TakeNotesActionNode());
         return studious;
     }
-    
+
     /**
      * Builds a sequence for engaged behavior.
      */
-    private static BehaviorNode buildEngagedSequence(Student student) {
+    private static BehaviorNode buildEngagedSequence(Student student, PersonalityProfile profile) {
         Sequence engaged = new Sequence("EngagedBehavior");
-        
-        // High determination students pay attention
-        int determinationThreshold = 60 - (student.studentStatistics.getIntelligence() - 100) / 5;
+
+        // High determination students pay attention; intelligence lowers
+        // the bar and traits shift it either way.
+        int determinationThreshold = ENGAGED_DETERMINATION_THRESHOLD
+                - (student.studentStatistics.getIntelligence() - 100) / 5
+                + determinationDelta(profile);
         engaged.addChild(new HasHighDeterminationCondition(determinationThreshold));
         engaged.addChild(new PayAttentionActionNode());
-        
+
         return engaged;
     }
-    
+
     /**
      * Builds a sequence for distracted/social behavior (in class).
      * Includes whispering (adjacent), passing notes (room-wide), and talking (room-wide, risky).
      */
-    private static BehaviorNode buildDistractedSequence() {
+    private static BehaviorNode buildDistractedSequence(PersonalityProfile profile) {
         Sequence distracted = new Sequence("DistractedBehavior");
-        distracted.addChild(new HasFriendNearbyCondition());
-        
+        distracted.addChild(buildSocialGate(profile));
+
         // Random choice between passing note, whispering, talking, and texting
         RandomSelector socialChoice = new RandomSelector("SocialChoice");
         socialChoice.addChild(new PassNoteActionNode());
         socialChoice.addChild(new WhisperActionNode());
-        socialChoice.addChild(new TalkActionNode());
+        if (!profile.flag(PersonalityModifier.QUIET_IN_CLASS)) {
+            socialChoice.addChild(new TalkActionNode());
+        }
         socialChoice.addChild(new TextActionNode());
-        
+
         distracted.addChild(socialChoice);
         return distracted;
     }
-    
+
     /**
      * Builds a sequence for social behavior (in class).
-     * Social personality types prefer talking and passing notes over quieter options.
+     * This branch prefers talking and passing notes over quieter options.
      */
-    private static BehaviorNode buildSocialSequence() {
+    private static BehaviorNode buildSocialSequence(PersonalityProfile profile) {
         Sequence social = new Sequence("SocialBehavior");
-        social.addChild(new HasFriendNearbyCondition());
-        
-        // Social types get a random choice weighted toward louder actions
+        social.addChild(buildSocialGate(profile));
+
+        // A random choice weighted toward louder actions
         RandomSelector socialChoice = new RandomSelector("SocialTypeChoice");
-        socialChoice.addChild(new TalkActionNode());
+        if (!profile.flag(PersonalityModifier.QUIET_IN_CLASS)) {
+            socialChoice.addChild(new TalkActionNode());
+        }
         socialChoice.addChild(new PassNoteActionNode());
         socialChoice.addChild(new TextActionNode());
-        
+
         social.addChild(socialChoice);
         return social;
     }
-    
+
     /**
      * Builds a sequence for bored behavior.
      */
-    private static BehaviorNode buildBoredSequence() {
+    private static BehaviorNode buildBoredSequence(PersonalityProfile profile) {
         Sequence bored = new Sequence("BoredBehavior");
-        bored.addChild(new IsBoredCondition(50));
+        int boredomDelta = (int) Math.round(profile.modifier(PersonalityModifier.BOREDOM_THRESHOLD));
+        bored.addChild(new IsBoredCondition(BOREDOM_THRESHOLD + boredomDelta));
         bored.addChild(new DaydreamActionNode());
         return bored;
     }
-    
+
     /**
      * Builds the out-of-class behavior selector.
      * Covers hallways, lunchrooms, before/after school, and transitions.
      * Students can act on romantic jealousy (if their crush is in reach and
      * known to be taken), socialize (if friends/peers are available), hang
-     * out at their locker, daydream, or just stand around.
+     * out at their locker, daydream, or just stand around. The student's
+     * traits decide which of those they reach for first.
      */
-    private static BehaviorNode buildOutOfClassBehavior(PersonalityType type) {
+    private static BehaviorNode buildOutOfClassBehavior(PersonalityProfile profile) {
         Sequence outOfClass = new Sequence("OutOfClassBehavior");
 
         // Gate: only when NOT in class
@@ -309,44 +294,66 @@ public class StudentBehaviorTreeBuilder {
 
         Selector activities = new Selector("OutOfClassActivities");
 
-        // Option 1: Jealous drama (requires a crush in reach whose partner
-        // the student knows about; hallways and lunchrooms are where the
-        // badmouthing and showing off mostly happen)
-        activities.addChild(buildJealousyBranch());
+        // The optional activities, in the order the student's traits score them.
+        for (PersonalityBranch branch : profile.orderedBranches(PersonalityBranch.Scope.FREE_TIME)) {
+            activities.addChild(buildFreeTimeBranch(branch, profile));
+        }
 
-        // Option 2: Socialize (requires a friend or peer nearby)
-        Sequence socialize = new Sequence("OutOfClassSocialize");
-        socialize.addChild(new HasFriendNearbyCondition());
-        RandomSelector socialChoice = new RandomSelector("OutOfClassSocialChoice");
-        socialChoice.addChild(new TalkActionNode());
-        socialChoice.addChild(new TextActionNode());
-        socialize.addChild(socialChoice);
-        activities.addChild(socialize);
-
-        // Option 3: Hang out at locker (personality-influenced)
-        activities.addChild(new HangOutAtLockerActionNode());
-
-        // Option 4: Daydream / zone out (daydreamers and troublemakers prefer this)
-        activities.addChild(new OutOfClassDaydreamActionNode());
-
-        // Option 5: Just stand around (always succeeds -- soft fallback)
+        // Just stand around (always succeeds -- soft fallback)
         activities.addChild(new StandAroundActionNode());
 
         outOfClass.addChild(activities);
         return outOfClass;
     }
-    
+
     /**
-     * Personality types that influence behavior tree structure.
+     * Builds one of the optional out-of-class activities.
      */
-    private enum PersonalityType {
-        STUDIOUS,      // High determination, pays attention
-        SOCIAL,        // High charisma, tends to socialize
-        DAYDREAMER,    // High curiosity, tends to zone out
-        TROUBLEMAKER,  // Low determination, seeks disruption
-        AVERAGE        // Balanced, context-dependent behavior
+    private static BehaviorNode buildFreeTimeBranch(PersonalityBranch branch,
+                                                    PersonalityProfile profile) {
+        switch (branch) {
+            case FREE_JEALOUSY:
+                // Jealous drama (requires a crush in reach whose partner the
+                // student knows about; hallways and lunchrooms are where the
+                // badmouthing and showing off mostly happen)
+                return buildJealousyBranch();
+            case FREE_SOCIALIZE: {
+                // Socialize (requires someone to socialize with)
+                Sequence socialize = new Sequence("OutOfClassSocialize");
+                socialize.addChild(buildSocialGate(profile));
+                RandomSelector socialChoice = new RandomSelector("OutOfClassSocialChoice");
+                socialChoice.addChild(new TalkActionNode());
+                socialChoice.addChild(new TextActionNode());
+                socialize.addChild(socialChoice);
+                return socialize;
+            }
+            case FREE_LOCKER:
+                // Hang out at locker
+                return new HangOutAtLockerActionNode();
+            case FREE_DAYDREAM:
+                // Daydream / zone out
+                return new OutOfClassDaydreamActionNode();
+            default:
+                throw new IllegalArgumentException("Not a free-time branch: " + branch);
+        }
     }
-    
+
+    /**
+     * The condition that opens a social branch. Most students need a
+     * friend (or an adjacent classmate); students whose traits let them
+     * approach strangers only need somebody to be there.
+     */
+    private static BehaviorNode buildSocialGate(PersonalityProfile profile) {
+        if (profile.flag(PersonalityModifier.SOCIALIZE_WITH_ANY_PEER)) {
+            return new HasPeerNearbyCondition();
+        }
+        return new HasFriendNearbyCondition();
+    }
+
+    private static int determinationDelta(PersonalityProfile profile) {
+        return (int) Math.round(profile.modifier(PersonalityModifier.DETERMINATION_THRESHOLD));
+    }
+
     /**
      * Simple action node for asking to leave class.
      */

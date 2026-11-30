@@ -100,18 +100,18 @@ public class CurriculumRequirementsCalculator {
         public StaffRequirements(Map<StaffType, Integer> teachersByType,
                 Map<StaffType, List<ClassRequirement>> classesByType,
                 int totalSupportStaff) {
-            this.teachersByType = new HashMap<>(teachersByType);
-            this.classesByType = new HashMap<>(classesByType);
+            this.teachersByType = new LinkedHashMap<>(teachersByType);
+            this.classesByType = new LinkedHashMap<>(classesByType);
             this.totalTeachingStaff = teachersByType.values().stream().mapToInt(i -> i).sum();
             this.totalSupportStaff = totalSupportStaff;
         }
 
         public Map<StaffType, Integer> getTeachersByType() {
-            return new HashMap<>(teachersByType);
+            return new LinkedHashMap<>(teachersByType);
         }
 
         public Map<StaffType, List<ClassRequirement>> getClassesByType() {
-            return new HashMap<>(classesByType);
+            return new LinkedHashMap<>(classesByType);
         }
 
         public int getTotalTeachingStaff() {

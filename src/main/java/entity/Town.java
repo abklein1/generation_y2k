@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -44,8 +45,8 @@ public class Town implements Serializable {
         this.neighborhoodsByName = new HashMap<>();
         this.studentPool = new StudentPool();
         this.staffPool = new StaffPool();
-        this.studentPhones = new HashMap<>();
-        this.staffPhones = new HashMap<>();
+        this.studentPhones = new LinkedHashMap<>();
+        this.staffPhones = new LinkedHashMap<>();
         this.usedPhoneNumbers = new HashSet<>();
     }
 

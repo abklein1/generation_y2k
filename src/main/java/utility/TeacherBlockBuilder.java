@@ -413,8 +413,8 @@ public class TeacherBlockBuilder {
         GameLogger.logScheduling("  Remaining available classrooms: " + availableClassrooms.size());
 
         // Debug summary
-        Map<StaffType, Integer> teachersByTypeTotal = new HashMap<>();
-        Map<StaffType, Integer> teachersByTypeWithRooms = new HashMap<>();
+        Map<StaffType, Integer> teachersByTypeTotal = new LinkedHashMap<>();
+        Map<StaffType, Integer> teachersByTypeWithRooms = new LinkedHashMap<>();
         for (Staff staff : staffHashMap.values()) {
             StaffType type = (StaffType) staff.teacherStatistics.getStaffType();
             if (type != null && isTeachingStaffType(type)) {
@@ -477,7 +477,7 @@ public class TeacherBlockBuilder {
 
         // Step 3: Group teachers by type (only those WITH room assignments when school
         // is available)
-        Map<StaffType, List<Staff>> teachersByType = new HashMap<>();
+        Map<StaffType, List<Staff>> teachersByType = new LinkedHashMap<>();
         int teachersWithoutRooms = 0;
         for (Staff staff : staffHashMap.values()) {
             StaffType type = (StaffType) staff.teacherStatistics.getStaffType();

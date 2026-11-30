@@ -193,10 +193,7 @@ public class RoomConnector implements Serializable {
         }
 
         for (Set<Room> roomSet : connectedSets) {
-            Room representative = roomSet.stream()
-                    .filter(r -> r.getConnections() > 0)
-                    .findAny()
-                    .orElse(null);
+            Room representative = firstInGraphOrder(roomSet, r -> r.getConnections() > 0);
             if (representative == null) {
                 continue;
             }
@@ -996,7 +993,22 @@ public class RoomConnector implements Serializable {
     }
 
     private Room findBackboneRoom(Set<Room> roomSet) {
-        return roomSet.stream().filter(this::isBackboneRoom).findAny().orElse(null);
+        return firstInGraphOrder(roomSet, this::isBackboneRoom);
+    }
+
+    /**
+     * Picks the first matching room of a connected component in the order
+     * rooms were added to the graph. The component sets themselves are hash
+     * sets keyed on room identity, so their own order changes between runs
+     * and would make the same seed wire the school differently.
+     */
+    private Room firstInGraphOrder(Set<Room> roomSet, java.util.function.Predicate<Room> matches) {
+        for (Room room : schoolConnect.vertexSet()) {
+            if (roomSet.contains(room) && matches.test(room)) {
+                return room;
+            }
+        }
+        return null;
     }
 
     // Perform simple print for now

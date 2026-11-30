@@ -95,6 +95,40 @@ class GameRandomTest {
     }
 
     @Test
+    @DisplayName("Derived generators depend only on the seed and their key")
+    void testDeriveIsRepeatableForSeedAndKey() {
+        GameRandom.reset();
+        GameRandom.initialize(555L);
+        long first = GameRandom.derive("weather", "austin", "08/16/2004").nextLong();
+        GameRandom.nextInt(100);
+        long afterSharedDraw = GameRandom.derive("weather", "austin", "08/16/2004").nextLong();
+        long otherKey = GameRandom.derive("weather", "austin", "08/17/2004").nextLong();
+
+        GameRandom.reset();
+        GameRandom.initialize(556L);
+        long otherSeed = GameRandom.derive("weather", "austin", "08/16/2004").nextLong();
+
+        assertEquals(first, afterSharedDraw, "The shared stream's position should not affect a derived generator");
+        assertNotEquals(first, otherKey, "A different key should give a different generator");
+        assertNotEquals(first, otherSeed, "A different seed should give a different generator");
+    }
+
+    @Test
+    @DisplayName("Deriving a generator leaves the shared stream untouched")
+    void testDeriveDoesNotAdvanceSharedStream() {
+        GameRandom.reset();
+        GameRandom.initialize(909L);
+        int expected = GameRandom.nextInt(1_000_000);
+
+        GameRandom.reset();
+        GameRandom.initialize(909L);
+        GameRandom.derive("region", "Forest Hill High").nextInt(10);
+
+        assertEquals(expected, GameRandom.nextInt(1_000_000),
+                "Derived generators should not consume the shared stream");
+    }
+
+    @Test
     @DisplayName("Should restore social links from a snapshot")
     void testSocialLinkSnapshotRestoresRelationships() {
         GameRandom.reset();

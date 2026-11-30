@@ -1,0 +1,139 @@
+{
+  "branches": {
+    "inClass": {
+      "jealousy": 0,
+      "studious": 0,
+      "engaged": 60,
+      "social": 0,
+      "distracted": 40,
+      "bored": 20
+    },
+    "freeTime": {
+      "jealousy": 80,
+      "socialize": 60,
+      "locker": 40,
+      "daydream": 20
+    }
+  },
+  "traits": {
+    "studious": {
+      "name": "Studious",
+      "category": "classroom",
+      "description": "Prefers paying attention in class over socializing.",
+      "conflicts": ["slacker", "daydreamer"],
+      "synergies": ["rule_follower"],
+      "rollWeight": { "base": 1.0, "determination": 0.04, "intelligence": 0.01 },
+      "branchBias": { "studious": 110, "engaged": 20, "social": -30, "distracted": -20 },
+      "modifiers": { "determinationThreshold": -10 }
+    },
+    "chatty": {
+      "name": "Chatty",
+      "category": "classroom",
+      "description": "Socializes a lot, in class too, and favors the louder options.",
+      "conflicts": ["shy"],
+      "synergies": ["outgoing"],
+      "rollWeight": { "base": 1.0, "charisma": 0.04, "determination": -0.01 },
+      "branchBias": { "social": 90, "distracted": 40 },
+      "freeTimeBias": { "socialize": 30 }
+    },
+    "daydreamer": {
+      "name": "Daydreamer",
+      "category": "classroom",
+      "description": "Zones out before socializing; only exams feel urgent.",
+      "conflicts": ["studious"],
+      "rollWeight": { "base": 1.0, "curiosity": 0.03, "determination": -0.02 },
+      "branchBias": { "bored": 70, "engaged": -30 },
+      "freeTimeBias": { "daydream": 25 }
+    },
+    "shy": {
+      "name": "Shy",
+      "category": "classroom",
+      "description": "Never talks aloud in class and keeps to themselves between classes.",
+      "conflicts": ["chatty", "dramatic", "outgoing", "assertive"],
+      "synergies": ["loyal"],
+      "rollWeight": { "base": 1.0, "charisma": -0.04 },
+      "branchBias": { "social": -30, "distracted": -15 },
+      "freeTimeBias": { "socialize": -30, "locker": 10 },
+      "modifiers": { "quietInClass": true }
+    },
+    "dramatic": {
+      "name": "Dramatic",
+      "category": "classroom",
+      "description": "Acts on jealousy even in the middle of class.",
+      "conflicts": ["shy"],
+      "synergies": ["amorous"],
+      "rollWeight": { "base": 0.8, "charisma": 0.02, "empathy": -0.02 },
+      "branchBias": { "jealousy": 150 }
+    },
+    "slacker": {
+      "name": "Slacker",
+      "category": "classroom",
+      "description": "Needs far more determination before engaging in class.",
+      "conflicts": ["studious"],
+      "rollWeight": { "base": 1.0, "determination": -0.04, "responsibility": -0.02 },
+      "branchBias": { "engaged": -15, "bored": 10 },
+      "modifiers": { "determinationThreshold": 20 }
+    },
+    "rule_follower": {
+      "name": "Rule-Follower",
+      "category": "classroom",
+      "description": "Engages readily in class and avoids misbehaving.",
+      "synergies": ["studious"],
+      "rollWeight": { "base": 1.0, "responsibility": 0.04 },
+      "branchBias": { "engaged": 20, "social": -25, "distracted": -25, "bored": -10, "jealousy": -40 },
+      "modifiers": { "determinationThreshold": -15 }
+    },
+    "restless": {
+      "name": "Restless",
+      "category": "classroom",
+      "description": "Gets bored sooner than most.",
+      "rollWeight": { "base": 0.9, "agility": 0.02, "determination": -0.01 },
+      "branchBias": { "bored": 25 },
+      "modifiers": { "boredomThreshold": 20 }
+    },
+    "outgoing": {
+      "name": "Outgoing",
+      "category": "social",
+      "description": "Approaches people they do not know.",
+      "conflicts": ["shy", "loyal"],
+      "synergies": ["chatty"],
+      "rollWeight": { "base": 1.0, "charisma": 0.04, "openmindedness": 0.01 },
+      "freeTimeBias": { "socialize": 20 },
+      "modifiers": { "socializeWithAnyPeer": true, "strangerApproachChance": 0.4 }
+    },
+    "amorous": {
+      "name": "Amorous",
+      "category": "social",
+      "description": "Seeks out crushes and people they are attracted to.",
+      "synergies": ["dramatic"],
+      "ineligibleOrientations": ["ASEXUAL"],
+      "rollWeight": { "base": 0.8, "charisma": 0.02 },
+      "modifiers": { "crushPreferenceChance": 0.75, "attractionTargetWeight": 2.0 }
+    },
+    "permissive": {
+      "name": "Permissive",
+      "category": "social",
+      "description": "Always lets others talk first.",
+      "conflicts": ["assertive"],
+      "rollWeight": { "base": 1.0, "empathy": 0.02, "determination": -0.02 },
+      "modifiers": { "yieldsInConflicts": true }
+    },
+    "assertive": {
+      "name": "Assertive",
+      "category": "social",
+      "description": "Tends to win out when two people want the same conversation.",
+      "conflicts": ["permissive", "shy"],
+      "rollWeight": { "base": 1.0, "determination": 0.03, "charisma": 0.02 },
+      "modifiers": { "interactionPriorityBonus": 30 }
+    },
+    "loyal": {
+      "name": "Loyal",
+      "category": "social",
+      "description": "Only seeks out people they already like, closest friends first.",
+      "conflicts": ["outgoing"],
+      "synergies": ["shy"],
+      "rollWeight": { "base": 1.0, "empathy": 0.02, "responsibility": 0.01 },
+      "modifiers": { "friendsOnly": true, "closeFriendWeightExponent": 2.0 }
+    }
+  }
+}

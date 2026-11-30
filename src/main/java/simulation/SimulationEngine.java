@@ -29,6 +29,8 @@ import utility.music.MusicTaste;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
@@ -47,6 +49,8 @@ public class SimulationEngine {
     private StandardSchool school;
     private Town town;
     private HashMap<Integer, Student> students;
+    /** Reverse lookup of {@link #students}, built on first use. */
+    private Map<Student, Integer> studentKeys;
     private HashMap<Integer, Staff> staff;
     private BellScheduleManager bellSchedule;
     private boolean isPaused;
@@ -158,6 +162,7 @@ public class SimulationEngine {
         this.time = time;
         this.school = school;
         this.students = students;
+        this.studentKeys = null;
         this.staff = staff;
         this.bellSchedule = new BellScheduleManager();
         this.lastProcessedMonth = time.getMonth();
@@ -531,7 +536,7 @@ public class SimulationEngine {
         }
         RadioStation station = radio.pickStationForCommute(mode,
                 new Random(GameRandom.getSeed()
-                        ^ System.identityHashCode(student)
+                        ^ stableStudentKey(student)
                         ^ time.getDayCounter()
                         ^ time.getMinutesFromMidnight()));
         if (station == null) {
@@ -647,13 +652,34 @@ public class SimulationEngine {
 
     private Random radioReactionRandom(Student student, Song song) {
         long seed = GameRandom.getSeed()
-                ^ System.identityHashCode(student)
+                ^ stableStudentKey(student)
                 ^ song.hashCode();
         if (time != null) {
             seed ^= ((long) time.getDayCounter() << 32);
             seed ^= time.getMinutesFromMidnight();
         }
         return new Random(seed);
+    }
+
+    /**
+     * A per-student number for deriving that student's own random streams:
+     * their key in the roster. Unlike {@code System.identityHashCode} it is
+     * the same on every run of a seed.
+     */
+    private int stableStudentKey(Student student) {
+        if (students == null) {
+            return 0;
+        }
+        if (studentKeys == null || !studentKeys.containsKey(student)) {
+            Map<Student, Integer> keys = new IdentityHashMap<>();
+            for (Map.Entry<Integer, Student> entry : students.entrySet()) {
+                keys.put(entry.getValue(), entry.getKey());
+            }
+            studentKeys = keys;
+        }
+        // Mix the small roster key so neighboring students get unrelated seeds.
+        Integer key = studentKeys.get(student);
+        return key == null ? 0 : (key + 1) * 0x9E3779B1;
     }
 
     /**
@@ -1389,7 +1415,9 @@ public class SimulationEngine {
      *         the staff behavior pass
      */
     private Set<Student> processStudentBehaviors() {
-        Set<Student> studentsToLog = new HashSet<>();
+        // Insertion-ordered: the finalize pass walks this set, and its order
+        // must be the same on every run of a seed.
+        Set<Student> studentsToLog = new LinkedHashSet<>();
         if (students == null) {
             return studentsToLog;
         }
@@ -1397,7 +1425,7 @@ public class SimulationEngine {
         interactionManager.clearTick();
         disciplineService.clearTick();
 
-        Set<Student> tickedStudents = new HashSet<>();
+        Set<Student> tickedStudents = new LinkedHashSet<>();
 
         // Phase 1: Tick all behavior trees. Defer logging until after social
         // interaction conflicts are resolved AND teachers have reacted, so
