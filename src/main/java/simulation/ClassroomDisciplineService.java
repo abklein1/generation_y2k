@@ -11,8 +11,8 @@ import utility.TeacherStatistics;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -79,9 +79,48 @@ public class ClassroomDisciplineService {
                     ActivityType.DAYDREAMING)));
 
     private final List<MisbehaviorReport> reports = new ArrayList<>();
-    private final Map<Student, Integer> talkingNotices = new HashMap<>();
-    private final Map<Room, Integer> calmTicksByRoom = new HashMap<>();
+    // These two carry over from one tick to the next, so they go into save
+    // files (see getTalkingNotices / restoreCarriedState).
+    private final Map<Student, Integer> talkingNotices = new LinkedHashMap<>();
+    private final Map<Room, Integer> calmTicksByRoom = new LinkedHashMap<>();
     private final Set<Student> disciplinedThisTick = new LinkedHashSet<>();
+
+    // ==================== Save / load ====================
+
+    /**
+     * @return how many times each student has been noticed talking in the
+     *         current period (read-only view)
+     */
+    public Map<Student, Integer> getTalkingNotices() {
+        return Collections.unmodifiableMap(talkingNotices);
+    }
+
+    /**
+     * @return the remaining calm window, in ticks, of each recently settled
+     *         room (read-only view)
+     */
+    public Map<Room, Integer> getCalmTicksByRoom() {
+        return Collections.unmodifiableMap(calmTicksByRoom);
+    }
+
+    /**
+     * Puts back the state that carries over between ticks, as read from a
+     * save file.
+     *
+     * @param savedTalkingNotices talking-notice counters, may be null
+     * @param savedCalmTicks      per-room calm windows, may be null
+     */
+    public void restoreCarriedState(Map<Student, Integer> savedTalkingNotices,
+            Map<Room, Integer> savedCalmTicks) {
+        talkingNotices.clear();
+        calmTicksByRoom.clear();
+        if (savedTalkingNotices != null) {
+            talkingNotices.putAll(savedTalkingNotices);
+        }
+        if (savedCalmTicks != null) {
+            calmTicksByRoom.putAll(savedCalmTicks);
+        }
+    }
 
     // ==================== Tick / period lifecycle ====================
 

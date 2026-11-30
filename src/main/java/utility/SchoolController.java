@@ -9,7 +9,7 @@ import entity.Rooms.*;
 import entity.*;
 import save.SaveGameData;
 import save.SaveGameService;
-import save.SimulationRuntimeSnapshot;
+import save.SaveGameSession;
 import simulation.EntityStateManager;
 import simulation.SimulationEngine;
 import view.GameView;
@@ -173,67 +173,27 @@ public class SchoolController implements InspectionNavigator {
     }
 
     private SaveGameData captureSaveGameData() {
-        SimulationRuntimeSnapshot runtime = simulationEngine != null
-                ? simulationEngine.createRuntimeSnapshot()
-                : null;
-        return new SaveGameData(GameRandom.isInitialized() ? GameRandom.getSeed() : 0L,
-                GameRandom.captureState(), time, town, standardSchool,
-                studentHashMap, staffHashMap, roomConnector,
-                socialLinkConnector != null ? socialLinkConnector.createSnapshot() : null,
-                runtime, radio);
+        return SaveGameSession.capture(time, town, standardSchool, studentHashMap, staffHashMap,
+                roomConnector, socialLinkConnector, simulationEngine, radio);
     }
 
     private void restoreSaveGameData(SaveGameData saveData) {
         stopSimulation();
-        GameRandom.restoreState(saveData.getRandomState());
+        SaveGameSession.LoadedGame game = SaveGameSession.restore(saveData);
         view.updateCurrentSeed(saveData.getWorldSeed());
 
-        time = saveData.getTime();
-        town = saveData.getTown();
-        standardSchool = saveData.getStandardSchool();
-        studentHashMap = saveData.getStudents();
-        staffHashMap = saveData.getStaff();
-        roomConnector = saveData.getRoomConnector();
-        radio = saveData.getRadio();
-        if (radio == null && standardSchool != null) {
-            radio = RadioStationGenerator.generate(standardSchool.getSchoolName(),
-                    new java.util.Random(GameRandom.getSeed()));
-        }
-
-        socialLinkConnector = new SocialLinkConnector();
-        socialLinkConnector.restoreFromSnapshot(studentHashMap, saveData.getSocialLinks());
+        time = game.time();
+        town = game.town();
+        standardSchool = game.school();
+        studentHashMap = game.students();
+        staffHashMap = game.staff();
+        roomConnector = game.roomConnector();
+        radio = game.radio();
+        socialLinkConnector = game.socialLinks();
         Inspector.setSocialLinkConnector(socialLinkConnector);
-
-        entityStateManager = new EntityStateManager(studentHashMap, staffHashMap,
-                standardSchool, time);
-        entityStateManager.rebuildTransientState();
-
-        simulation.RoomOccupancyManager occupancyManager =
-                new simulation.RoomOccupancyManager(standardSchool);
-        occupancyManager.restoreCurrentOccupancy(studentHashMap);
-
-        if (roomConnector != null) {
-            traversalStorage = new TraversalStorage(studentHashMap, view, roomConnector);
-        }
-
-        simulationEngine = new SimulationEngine(time, standardSchool, studentHashMap, staffHashMap);
-        // Backfill lesson plans for saves created before the grading system.
-        LessonPlanGenerator.ensureLessonPlans(staffHashMap);
-        simulationEngine.setSocialLinkConnector(socialLinkConnector);
-        if (town != null) {
-            simulationEngine.setTown(town);
-        }
-        simulationEngine.setRoomOccupancyManager(occupancyManager);
-        if (traversalStorage != null) {
-            simulationEngine.setTraversalStorage(traversalStorage);
-        }
-        if (roomConnector != null) {
-            simulationEngine.setRoomConnector(roomConnector);
-        }
-        if (radio != null) {
-            simulationEngine.setRadio(radio);
-        }
-        simulationEngine.restoreRuntimeSnapshot(saveData.getRuntime());
+        entityStateManager = game.entityStateManager();
+        traversalStorage = game.traversalStorage();
+        simulationEngine = game.engine();
         attachSimulationUiRuntime();
 
         view.setVisualizeButtonEnabled(true);

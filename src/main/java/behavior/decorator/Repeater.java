@@ -4,6 +4,9 @@ import behavior.BehaviorContext;
 import behavior.BehaviorNode;
 import behavior.BehaviorStatus;
 
+import java.util.Iterator;
+import java.util.List;
+
 /**
  * Repeats its child node a specified number of times.
  * If repeatCount is -1, repeats indefinitely (until manually stopped).
@@ -102,6 +105,19 @@ public class Repeater extends DecoratorNode {
     public void reset() {
         super.reset();
         currentCount = 0;
+    }
+
+    // The count goes after the child's values, which the super method handles.
+    @Override
+    public void saveProgress(List<Integer> out) {
+        super.saveProgress(out);
+        out.add(currentCount);
+    }
+
+    @Override
+    public void restoreProgress(Iterator<Integer> in) {
+        super.restoreProgress(in);
+        currentCount = in.next();
     }
     
     /**

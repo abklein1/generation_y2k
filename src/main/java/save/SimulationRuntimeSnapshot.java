@@ -1,9 +1,21 @@
 package save;
 
-import java.io.Serializable;
+import behavior.BehaviorMemory;
+import entity.Rooms.Room;
+import entity.Student;
 
+import java.io.Serializable;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * The state the simulation engine carries from one tick to the next that is
+ * not stored on the people, rooms or town themselves. A loaded game needs
+ * all of it to continue exactly like the game that was saved.
+ */
 public class SimulationRuntimeSnapshot implements Serializable {
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 2L;
 
     private final boolean paused;
     private final int ticksPerUpdate;
@@ -14,11 +26,41 @@ public class SimulationRuntimeSnapshot implements Serializable {
     private final int lastHomeworkAssignmentDay;
     private final boolean wasLunchA;
     private final boolean wasLunchB;
+    // Classroom discipline carried from one minute to the next: how often
+    // each student has been noticed talking this period, and how many more
+    // minutes each settled room stays quiet.
+    private final LinkedHashMap<Student, Integer> talkingNotices;
+    private final LinkedHashMap<Room, Integer> calmTicksByRoom;
+    // What each person's behavior tree remembers, keyed by their id in the
+    // student / staff map.
+    private final LinkedHashMap<Integer, BehaviorMemory> studentBehavior;
+    private final LinkedHashMap<Integer, BehaviorMemory> staffBehavior;
+    // The students currently able to spark fleeting crushes, and the stat
+    // that makes each of them stand out. Worked out at period transitions
+    // and used in between.
+    private final HashMap<Student, String> crushStandouts;
 
     public SimulationRuntimeSnapshot(boolean paused, int ticksPerUpdate,
             int minutesPerTick, int currentTick, int currentTransitionIndex,
             int lastProcessedMonth, int lastHomeworkAssignmentDay,
             boolean wasLunchA, boolean wasLunchB) {
+        this(paused, ticksPerUpdate, minutesPerTick, currentTick,
+                currentTransitionIndex, lastProcessedMonth,
+                lastHomeworkAssignmentDay, wasLunchA, wasLunchB,
+                null, null, null, null, null);
+    }
+
+    public SimulationRuntimeSnapshot(boolean paused, int ticksPerUpdate,
+            int minutesPerTick, int currentTick, int currentTransitionIndex,
+            int lastProcessedMonth, int lastHomeworkAssignmentDay,
+            boolean wasLunchA, boolean wasLunchB,
+            Map<Student, Integer> talkingNotices,
+            Map<Room, Integer> calmTicksByRoom,
+            Map<Integer, BehaviorMemory> studentBehavior,
+            Map<Integer, BehaviorMemory> staffBehavior,
+            Map<Student, String> crushStandouts) {
+        this.crushStandouts = crushStandouts != null
+                ? new HashMap<>(crushStandouts) : new HashMap<>();
         this.paused = paused;
         this.ticksPerUpdate = ticksPerUpdate;
         this.minutesPerTick = minutesPerTick;
@@ -28,6 +70,14 @@ public class SimulationRuntimeSnapshot implements Serializable {
         this.lastHomeworkAssignmentDay = lastHomeworkAssignmentDay;
         this.wasLunchA = wasLunchA;
         this.wasLunchB = wasLunchB;
+        this.talkingNotices = copyOf(talkingNotices);
+        this.calmTicksByRoom = copyOf(calmTicksByRoom);
+        this.studentBehavior = copyOf(studentBehavior);
+        this.staffBehavior = copyOf(staffBehavior);
+    }
+
+    private static <K, V> LinkedHashMap<K, V> copyOf(Map<K, V> map) {
+        return map != null ? new LinkedHashMap<>(map) : new LinkedHashMap<>();
     }
 
     public boolean isPaused() {
@@ -64,5 +114,25 @@ public class SimulationRuntimeSnapshot implements Serializable {
 
     public boolean wasLunchB() {
         return wasLunchB;
+    }
+
+    public Map<Student, Integer> getTalkingNotices() {
+        return talkingNotices;
+    }
+
+    public Map<Room, Integer> getCalmTicksByRoom() {
+        return calmTicksByRoom;
+    }
+
+    public Map<Integer, BehaviorMemory> getStudentBehavior() {
+        return studentBehavior;
+    }
+
+    public Map<Integer, BehaviorMemory> getStaffBehavior() {
+        return staffBehavior;
+    }
+
+    public Map<Student, String> getCrushStandouts() {
+        return crushStandouts;
     }
 }

@@ -9,6 +9,8 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.PriorityQueue;
+import java.util.Random;
+import java.util.function.DoubleSupplier;
 import java.util.function.Predicate;
 
 /**
@@ -53,6 +55,29 @@ public final class RoomPropagation {
                                                Collection<Room> sources,
                                                Predicate<Room> blocked,
                                                double spreadChance) {
+        return propagate(graph, sources, blocked, spreadChance, GameRandom::nextDouble);
+    }
+
+    /**
+     * Variant that takes its spread rolls from the given generator instead
+     * of the shared random stream. Use it when the result must come out the
+     * same whenever it is computed (for example after loading a save).
+     *
+     * @param random source of the per-edge spread rolls
+     */
+    public static Map<Room, Integer> propagate(Graph<Room, DefaultEdge> graph,
+                                               Collection<Room> sources,
+                                               Predicate<Room> blocked,
+                                               double spreadChance,
+                                               Random random) {
+        return propagate(graph, sources, blocked, spreadChance, random::nextDouble);
+    }
+
+    private static Map<Room, Integer> propagate(Graph<Room, DefaultEdge> graph,
+                                                Collection<Room> sources,
+                                                Predicate<Room> blocked,
+                                                double spreadChance,
+                                                DoubleSupplier roll) {
         Map<Room, Integer> distance = new HashMap<>();
         if (graph == null || sources == null) {
             return distance;
@@ -80,7 +105,7 @@ public final class RoomPropagation {
                 if (blocked.test(neighbor)) {
                     continue;
                 }
-                int hopCost = GameRandom.nextDouble() < spreadChance ? 1 : 2;
+                int hopCost = roll.getAsDouble() < spreadChance ? 1 : 2;
                 int candidate = current.hops + hopCost;
                 Integer known = distance.get(neighbor);
                 if (known == null || candidate < known) {

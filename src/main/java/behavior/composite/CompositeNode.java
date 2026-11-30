@@ -4,6 +4,7 @@ import behavior.BehaviorContext;
 import behavior.BehaviorNode;
 
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 
 /**
@@ -108,6 +109,24 @@ public abstract class CompositeNode extends BehaviorNode {
         currentChildIndex = 0;
         for (BehaviorNode child : children) {
             child.reset();
+        }
+    }
+
+    @Override
+    public void saveProgress(List<Integer> out) {
+        super.saveProgress(out);
+        out.add(currentChildIndex);
+        for (BehaviorNode child : children) {
+            child.saveProgress(out);
+        }
+    }
+
+    @Override
+    public void restoreProgress(Iterator<Integer> in) {
+        super.restoreProgress(in);
+        currentChildIndex = in.next();
+        for (BehaviorNode child : children) {
+            child.restoreProgress(in);
         }
     }
 }

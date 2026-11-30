@@ -15,7 +15,9 @@ import java.util.HashMap;
 
 public class SaveGameData implements Serializable {
     private static final long serialVersionUID = 2L;
-    public static final int FORMAT_VERSION = 2;
+    // 3: activity logs, room grids, hallway paths and the radio's song-pick
+    // generator are stored, so a loaded game continues exactly as saved.
+    public static final int FORMAT_VERSION = 3;
 
     private final int formatVersion;
     private final LocalDateTime savedAt;

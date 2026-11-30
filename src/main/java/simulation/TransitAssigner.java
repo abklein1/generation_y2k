@@ -72,6 +72,22 @@ public class TransitAssigner {
     }
 
     /**
+     * Rebuilds every student's transit group from the transit mode and
+     * neighborhood they already have. Nothing is re-rolled, so this gives
+     * the same groups {@link #assignAll} produced. Used after loading a
+     * save, which stores each student's mode but not the group lists.
+     *
+     * @param students all students keyed by id
+     * @param town     the town (used to look up neighborhoods)
+     */
+    public static void rebuildTransitGroups(HashMap<Integer, Student> students, Town town) {
+        if (students == null || town == null) {
+            return;
+        }
+        buildTransitGroups(students, town);
+    }
+
+    /**
      * Selects the transit mode for a student based on distance, income, and grade.
      */
     static TransitMode selectMode(int distanceMiles, String income, String grade) {

@@ -913,9 +913,9 @@ public class SocialLinkConnector {
         }
         coupleKnowledgeRecords.addAll(snapshot.getCoupleKnowledge());
 
-        // Re-align every student's friendsInSchool cache with the restored
-        // graph so the compatibility list and edge weights cannot drift.
-        refreshFriendCaches();
+        // The students' friendsInSchool lists are part of the save and are
+        // left exactly as stored. Rebuilding them here would change their
+        // contents and order relative to the game that was saved.
     }
 
     // ---- Relationship Decay ----

@@ -8,6 +8,7 @@ import entity.Rooms.Room;
 import entity.Rooms.UtilityRoom;
 import org.jgrapht.Graph;
 import org.jgrapht.graph.DefaultEdge;
+import utility.GameRandom;
 import utility.RoomPropagation;
 
 import java.util.ArrayList;
@@ -15,6 +16,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.Set;
 
 /**
@@ -58,13 +60,28 @@ public class RoomTemperatureManager {
 
     /**
      * Recomputes every room's temperature for the given outdoor
-     * temperature. Called each morning (day's low) and each afternoon
-     * (day's high); every call re-rolls the per-edge spread chances so
-     * distant rooms wobble slightly between recomputes.
+     * temperature, rolling the per-edge spread chances from a generator
+     * that depends only on the world seed.
      *
      * @param outdoorTempF the current outdoor temperature in Fahrenheit
      */
     public void recompute(int outdoorTempF) {
+        recompute(outdoorTempF, GameRandom.derive("hvac"));
+    }
+
+    /**
+     * Recomputes every room's temperature for the given outdoor
+     * temperature. Called each morning (day's low) and each afternoon
+     * (day's high) with a generator of its own, so distant rooms wobble
+     * slightly from one half-day to the next, yet the temperatures for a
+     * given half-day are the same whenever they are computed. Loading a
+     * save recomputes them and must arrive at the values the running game
+     * had.
+     *
+     * @param outdoorTempF the current outdoor temperature in Fahrenheit
+     * @param spreadRandom source of the per-edge spread rolls
+     */
+    public void recompute(int outdoorTempF, Random spreadRandom) {
         roomTemperatureF.clear();
         unservicedRooms.clear();
         if (roomGraph == null) {
@@ -81,7 +98,7 @@ public class RoomTemperatureManager {
         }
         Map<Room, Integer> hops = RoomPropagation.propagate(
                 roomGraph, sources, RoomTemperatureManager::isOutdoor,
-                SimConstants.HVAC_SPREAD_CHANCE);
+                SimConstants.HVAC_SPREAD_CHANCE, spreadRandom);
 
         for (Room room : roomGraph.vertexSet()) {
             if (isOutdoor(room)) {

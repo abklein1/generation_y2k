@@ -49,6 +49,37 @@ class CrushDeveloperTest {
     }
 
     @Test
+    @DisplayName("Saved standouts come back on load and never include another world's students")
+    void testStandoutsSurviveSaveAndLoad() {
+        HashMap<Integer, Student> students = averagePopulation(100);
+        students.get(0).studentStatistics.setIntelligence(100);
+        students.get(1).studentStatistics.setCharisma(100);
+        CrushDeveloper.refreshStandouts(students.values());
+
+        HashMap<Student, String> saved = CrushDeveloper.captureStandouts(students.values());
+        assertEquals(java.util.Set.of(students.get(0), students.get(1)), saved.keySet());
+
+        // Another world generated in the same session sees nothing of this one.
+        HashMap<Integer, Student> otherWorld = averagePopulation(100);
+        assertTrue(CrushDeveloper.captureStandouts(otherWorld.values()).isEmpty(),
+                "A save must not carry standouts from a different world");
+
+        // Stats move on and the registry is replaced before the game is loaded.
+        students.get(0).studentStatistics.setIntelligence(50);
+        CrushDeveloper.refreshStandouts(otherWorld.values());
+        assertFalse(CrushDeveloper.isStatStandout(students.get(0)));
+
+        CrushDeveloper.restoreStandouts(saved);
+        assertTrue(CrushDeveloper.isStatStandout(students.get(0)),
+                "The saved registry is restored as it was, not recomputed");
+        assertTrue(CrushDeveloper.isStatStandout(students.get(1)));
+        assertEquals(saved, CrushDeveloper.captureStandouts(students.values()));
+
+        CrushDeveloper.restoreStandouts(null);
+        assertFalse(CrushDeveloper.isStatStandout(students.get(1)));
+    }
+
+    @Test
     @DisplayName("Flat stats crown no standouts")
     void testFlatStatsProduceNoStandouts() {
         HashMap<Integer, Student> students = averagePopulation(50);

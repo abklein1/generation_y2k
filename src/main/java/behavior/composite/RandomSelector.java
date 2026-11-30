@@ -7,6 +7,7 @@ import utility.GameRandom;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Iterator;
 import java.util.List;
 
 /**
@@ -94,5 +95,26 @@ public class RandomSelector extends CompositeNode {
     public void reset() {
         super.reset();
         shuffledChildren.clear();
+    }
+
+    /** Adds the order the children were shuffled into, as positions in the child list. */
+    @Override
+    public void saveProgress(List<Integer> out) {
+        super.saveProgress(out);
+        out.add(shuffledChildren.size());
+        for (BehaviorNode child : shuffledChildren) {
+            out.add(children.indexOf(child));
+        }
+    }
+
+    @Override
+    public void restoreProgress(Iterator<Integer> in) {
+        super.restoreProgress(in);
+        int count = in.next();
+        List<BehaviorNode> order = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            order.add(children.get(in.next()));
+        }
+        shuffledChildren = order;
     }
 }

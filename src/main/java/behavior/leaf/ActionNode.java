@@ -3,6 +3,9 @@ package behavior.leaf;
 import behavior.BehaviorContext;
 import behavior.BehaviorStatus;
 
+import java.util.Iterator;
+import java.util.List;
+
 /**
  * Base class for action nodes that perform work over time.
  * Actions can take multiple ticks to complete and may return RUNNING.
@@ -76,6 +79,18 @@ public abstract class ActionNode extends LeafNode {
     public void reset() {
         super.reset();
         ticksElapsed = 0;
+    }
+
+    @Override
+    public void saveProgress(List<Integer> out) {
+        super.saveProgress(out);
+        out.add(ticksElapsed);
+    }
+
+    @Override
+    public void restoreProgress(Iterator<Integer> in) {
+        super.restoreProgress(in);
+        ticksElapsed = in.next();
     }
     
     /**

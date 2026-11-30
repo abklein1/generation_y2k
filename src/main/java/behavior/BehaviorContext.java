@@ -14,6 +14,7 @@ import simulation.InteractionManager;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Holds per-entity state during behavior tree traversal.
@@ -299,6 +300,25 @@ public class BehaviorContext {
      */
     public void clearVariables() {
         variables.clear();
+    }
+
+    /**
+     * @return a copy of every variable currently set, for saving
+     */
+    public HashMap<String, Object> copyVariables() {
+        return new HashMap<>(variables);
+    }
+
+    /**
+     * Replaces every variable with the given ones, as read from a save.
+     *
+     * @param saved the variables to set (may be null for none)
+     */
+    public void restoreVariables(Map<String, Object> saved) {
+        variables.clear();
+        if (saved != null) {
+            variables.putAll(saved);
+        }
     }
     
     /**

@@ -29,7 +29,11 @@ public final class Radio implements Serializable {
 
     private final List<RadioStation> stations;
 
-    private transient Random rng;
+    // Stored in save files along with the stations: a loaded game picks the
+    // same next songs the saved game would have.
+    private Random rng;
+    // Set once the dial has been ticked for the first time.
+    private boolean onAir;
 
     public Radio(List<RadioStation> stations) {
         this.stations = new ArrayList<>(stations);
@@ -139,6 +143,7 @@ public final class Radio implements Serializable {
         if (time == null) {
             return Collections.emptyList();
         }
+        onAir = true;
         LocalDate now = time.getCurrentDate().toInstant()
                 .atZone(ZoneId.systemDefault())
                 .toLocalDate();
@@ -175,12 +180,23 @@ public final class Radio implements Serializable {
         if (time == null) {
             return;
         }
+        onAir = true;
         LocalDate now = time.getCurrentDate().toInstant()
                 .atZone(ZoneId.systemDefault())
                 .toLocalDate();
         for (RadioStation s : stations) {
             s.tick(now, rng);
         }
+    }
+
+    /**
+     * @return true once the stations have started playing, i.e. the dial
+     *         has been ticked at least once. A radio that comes out of a
+     *         save file is already on air and must not be given another
+     *         opening tick.
+     */
+    public boolean isOnAir() {
+        return onAir;
     }
 
     private Random rng() {

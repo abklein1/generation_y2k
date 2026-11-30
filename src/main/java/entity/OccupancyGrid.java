@@ -15,6 +15,8 @@ import java.util.Map;
  */
 public class OccupancyGrid implements Serializable {
 
+    private static final long serialVersionUID = 1L;
+
     private final int rows;
     private final int cols;
     private final Student[][] cells;

@@ -3,6 +3,9 @@ package behavior.decorator;
 import behavior.BehaviorContext;
 import behavior.BehaviorNode;
 
+import java.util.Iterator;
+import java.util.List;
+
 /**
  * Base class for decorator nodes that wrap a single child.
  * Decorators modify the behavior or result of their child node.
@@ -71,6 +74,22 @@ public abstract class DecoratorNode extends BehaviorNode {
         super.reset();
         if (child != null) {
             child.reset();
+        }
+    }
+
+    @Override
+    public void saveProgress(List<Integer> out) {
+        super.saveProgress(out);
+        if (child != null) {
+            child.saveProgress(out);
+        }
+    }
+
+    @Override
+    public void restoreProgress(Iterator<Integer> in) {
+        super.restoreProgress(in);
+        if (child != null) {
+            child.restoreProgress(in);
         }
     }
 }

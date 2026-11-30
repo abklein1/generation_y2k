@@ -1,6 +1,7 @@
 package simulation;
 
 import behavior.BehaviorContext;
+import behavior.BehaviorMemory;
 import behavior.BehaviorTree;
 import constants.SimConstants;
 import entity.*;
@@ -14,6 +15,7 @@ import entity.Items.Outfit;
 import entity.academic.StudentAcademicRecord;
 import entity.academic.TranscriptEntry;
 import save.SimulationRuntimeSnapshot;
+import utility.CrushDeveloper;
 import utility.DailyOutfitAssigner;
 import utility.GameLogger;
 import utility.AcademicProgressService;
@@ -30,6 +32,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
@@ -203,8 +206,13 @@ public class SimulationEngine {
     /**
      * Recomputes indoor room temperatures against the current half of
      * the day: mornings track the day's low (TMIN), afternoons the
-     * day's high (TMAX). Each recompute re-rolls the duct spread, so
+     * day's high (TMAX). Each half-day rolls its own duct spread, so
      * rooms far from a utility room wobble slightly between refreshes.
+     *
+     * <p>The rolls come from a generator derived from the world seed, the
+     * day and the half of the day, not from the shared stream: loading a
+     * save recomputes the temperatures, and that has to reproduce what the
+     * running game had without disturbing anything else.</p>
      */
     private void recomputeRoomTemperatures() {
         if (roomTemperatureManager == null || time == null) {
@@ -212,7 +220,9 @@ public class SimulationEngine {
         }
         boolean afternoon = time.getHour() >= SimConstants.HVAC_PM_SWITCH_HOUR;
         roomTemperatureManager.recompute(
-                afternoon ? dailyTempHighF : dailyTempLowF);
+                afternoon ? dailyTempHighF : dailyTempLowF,
+                GameRandom.derive("hvac", time.getDayCounter(),
+                        afternoon ? "pm" : "am"));
         this.roomTempsAfternoon = afternoon;
     }
 
@@ -280,7 +290,10 @@ public class SimulationEngine {
      */
     public void setRadio(Radio radio) {
         this.radio = radio;
-        if (radio != null && time != null) {
+        // Tune the stations in so a song is playing from the first minute.
+        // A radio restored from a save is already playing; ticking it again
+        // would move every station a minute ahead of the saved game.
+        if (radio != null && time != null && !radio.isOnAir()) {
             radio.tick(time);
         }
     }
@@ -2217,7 +2230,83 @@ public class SimulationEngine {
         return new SimulationRuntimeSnapshot(isPaused, ticksPerUpdate,
                 minutesPerTick, currentTick, currentTransitionIndex,
                 lastProcessedMonth, lastHomeworkAssignmentDay, wasLunchA,
-                wasLunchB);
+                wasLunchB, disciplineService.getTalkingNotices(),
+                disciplineService.getCalmTicksByRoom(),
+                captureStudentBehavior(), captureStaffBehavior(),
+                CrushDeveloper.captureStandouts(students != null ? students.values() : null));
+    }
+
+    private Map<Integer, BehaviorMemory> captureStudentBehavior() {
+        Map<Integer, BehaviorMemory> memories = new LinkedHashMap<>();
+        if (students != null) {
+            for (Map.Entry<Integer, Student> entry : students.entrySet()) {
+                Student student = entry.getValue();
+                if (student.getBehaviorTree() != null) {
+                    memories.put(entry.getKey(), BehaviorMemory.capture(
+                            student.getBehaviorTree(), student.getBehaviorContext()));
+                }
+            }
+        }
+        return memories;
+    }
+
+    private Map<Integer, BehaviorMemory> captureStaffBehavior() {
+        Map<Integer, BehaviorMemory> memories = new LinkedHashMap<>();
+        if (staff != null) {
+            for (Map.Entry<Integer, Staff> entry : staff.entrySet()) {
+                Staff staffMember = entry.getValue();
+                if (staffMember.getBehaviorTree() != null) {
+                    memories.put(entry.getKey(), BehaviorMemory.capture(
+                            staffMember.getBehaviorTree(), staffMember.getBehaviorContext()));
+                }
+            }
+        }
+        return memories;
+    }
+
+    /**
+     * Puts saved behavior-tree memory back into the freshly built trees and
+     * recreates the contexts the people had, wired the way a tick wires them.
+     */
+    private void restoreBehavior(SimulationRuntimeSnapshot snapshot) {
+        if (students != null) {
+            for (Map.Entry<Integer, Student> entry : students.entrySet()) {
+                Student student = entry.getValue();
+                BehaviorMemory memory = snapshot.getStudentBehavior().get(entry.getKey());
+                if (memory == null) {
+                    continue;
+                }
+                if (student.getBehaviorTree() != null) {
+                    memory.restoreInto(student.getBehaviorTree());
+                }
+                if (memory.hasContext()) {
+                    BehaviorContext context = new BehaviorContext(student, time, school);
+                    context.setInteractionManager(interactionManager);
+                    context.setDisciplineService(disciplineService);
+                    context.setTown(town);
+                    memory.restoreInto(context);
+                    student.setBehaviorContext(context);
+                }
+            }
+        }
+        if (staff != null) {
+            for (Map.Entry<Integer, Staff> entry : staff.entrySet()) {
+                Staff staffMember = entry.getValue();
+                BehaviorMemory memory = snapshot.getStaffBehavior().get(entry.getKey());
+                if (memory == null) {
+                    continue;
+                }
+                if (staffMember.getBehaviorTree() != null) {
+                    memory.restoreInto(staffMember.getBehaviorTree());
+                }
+                if (memory.hasContext()) {
+                    BehaviorContext context = new BehaviorContext(staffMember, time, school);
+                    context.setDisciplineService(disciplineService);
+                    memory.restoreInto(context);
+                    staffMember.setBehaviorContext(context);
+                }
+            }
+        }
     }
 
     public void restoreRuntimeSnapshot(SimulationRuntimeSnapshot snapshot) {
@@ -2233,6 +2322,10 @@ public class SimulationEngine {
         this.lastHomeworkAssignmentDay = snapshot.getLastHomeworkAssignmentDay();
         this.wasLunchA = snapshot.wasLunchA();
         this.wasLunchB = snapshot.wasLunchB();
+        disciplineService.restoreCarriedState(snapshot.getTalkingNotices(),
+                snapshot.getCalmTicksByRoom());
+        restoreBehavior(snapshot);
+        CrushDeveloper.restoreStandouts(snapshot.getCrushStandouts());
     }
 
     // Listener management

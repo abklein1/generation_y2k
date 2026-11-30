@@ -8,6 +8,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static constants.SimConstants.ROMANCE_CRUSH_MIN_SCORE;
@@ -116,6 +117,52 @@ public final class CrushDeveloper {
         for (Candidate candidate : qualifying.subList(0, Math.min(cap, qualifying.size()))) {
             STANDOUTS.add(candidate.student);
             STANDOUT_TRAITS.put(candidate.student, candidate.trait);
+        }
+    }
+
+    /**
+     * The current standout registry, for saving: each standout and the stat
+     * that qualified them. The registry is only recomputed at period
+     * transitions, so a game saved in between has to store it; recomputing
+     * it on load would use stats that have moved on since.
+     *
+     * <p>The registry is shared by every world of a session and keeps the
+     * previous world's standouts until the new world's first period
+     * transition. Only standouts among {@code students} are returned, so a
+     * save never carries people from another world.</p>
+     *
+     * @param students the students of the game being saved
+     * @return the standouts among those students
+     */
+    public static HashMap<Student, String> captureStandouts(Collection<Student> students) {
+        HashMap<Student, String> copy = new HashMap<>();
+        if (students == null) {
+            return copy;
+        }
+        for (Student student : students) {
+            if (STANDOUTS.contains(student)) {
+                copy.put(student, STANDOUT_TRAITS.get(student));
+            }
+        }
+        return copy;
+    }
+
+    /**
+     * Replaces the standout registry with one read from a save.
+     *
+     * @param saved the saved registry (null or empty clears it)
+     */
+    public static void restoreStandouts(Map<Student, String> saved) {
+        STANDOUTS.clear();
+        STANDOUT_TRAITS.clear();
+        if (saved == null) {
+            return;
+        }
+        for (Map.Entry<Student, String> entry : saved.entrySet()) {
+            STANDOUTS.add(entry.getKey());
+            if (entry.getValue() != null) {
+                STANDOUT_TRAITS.put(entry.getKey(), entry.getValue());
+            }
         }
     }
 

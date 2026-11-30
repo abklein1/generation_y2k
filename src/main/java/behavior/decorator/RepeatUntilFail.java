@@ -4,6 +4,9 @@ import behavior.BehaviorContext;
 import behavior.BehaviorNode;
 import behavior.BehaviorStatus;
 
+import java.util.Iterator;
+import java.util.List;
+
 /**
  * Repeats its child node until the child returns FAILURE.
  * Always returns SUCCESS when the child finally fails.
@@ -71,6 +74,19 @@ public class RepeatUntilFail extends DecoratorNode {
     public void reset() {
         super.reset();
         executionCount = 0;
+    }
+
+    // The count goes after the child's values, which the super method handles.
+    @Override
+    public void saveProgress(List<Integer> out) {
+        super.saveProgress(out);
+        out.add(executionCount);
+    }
+
+    @Override
+    public void restoreProgress(Iterator<Integer> in) {
+        super.restoreProgress(in);
+        executionCount = in.next();
     }
     
     /**

@@ -40,7 +40,10 @@ public abstract class Room implements Serializable {
     protected String classRoomType;
     protected int floorNumber = 1;
     
-    protected transient OccupancyGrid floorGrid;
+    // Stored in save files. The grid lists occupants in arrival order and
+    // students pick who to interact with from that list, so a grid rebuilt
+    // on load would send the loaded game down a different path.
+    protected OccupancyGrid floorGrid;
 
     // Room divider fields - allows a room to be split into two teaching spaces
     /** Whether this room has a divider that can split it into two spaces */

@@ -80,6 +80,12 @@ public final class LessonPlanGenerator {
 
         int plansCreated = 0;
         for (List<TeacherBlock> blocks : sections.values()) {
+            // Nothing to do, and nothing to roll, when every section already
+            // has its plan. Planning draws random numbers, so doing it for a
+            // loaded game would shift everything that happens afterwards.
+            if (blocks.stream().allMatch(block -> block.getLessonPlan() != null)) {
+                continue;
+            }
             TeacherBlock first = blocks.get(0);
             String className = first.getClassName();
             String semester = first.getSemester();

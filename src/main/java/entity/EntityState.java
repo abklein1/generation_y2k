@@ -40,7 +40,9 @@ public class EntityState implements Serializable {
     private boolean hasPermissionToLeave; // If they asked and got permission
     private String lunchPeriod;         // "A" or "B"
     private int[] floorPosition;        // [row, col] on room's OccupancyGrid
-    private transient Queue<Room> movementPath; // Room-by-room path during transitions
+    // Room-by-room path during transitions. Stored in save files so someone
+    // saved mid-hallway keeps walking the route they were on.
+    private Queue<Room> movementPath;
     private int decisionCooldown;       // Ticks until the next behavior tree re-evaluation
 
     // Physiological needs (0-100 scale, higher is better)
@@ -78,7 +80,9 @@ public class EntityState implements Serializable {
     private int transitTicksRemaining;       // Countdown ticks during active commute
     private boolean inTransit;               // Currently commuting to school
     private boolean arrivedAtSchool;         // Has arrived on campus today
-    private transient List<Student> transitGroup; // Co-travelers for social interaction
+    // Co-travelers for social interaction. Not stored in save files; rebuilt
+    // on load by TransitAssigner.rebuildTransitGroups.
+    private transient List<Student> transitGroup;
     // FM frequency the student is tuned to during a bus/car commute; unset when < 0.
     private double commuteRadioFrequencyMhz = -1.0;
 
@@ -86,17 +90,22 @@ public class EntityState implements Serializable {
     private DayPhase currentPhase;
 
     private static final int MAX_ACTION_LOG_SIZE = 50;
-    private final transient LinkedList<ActionLogEntry> actionLog = new LinkedList<>();
+    // Stored in save files: a loaded character keeps their recent history,
+    // and the list is never missing after a load.
+    private final LinkedList<ActionLogEntry> actionLog = new LinkedList<>();
 
     /**
      * A single activity-log line plus optional references to the entities it
      * mentions, so the inspection UI can render them as clickable links. The
-     * references are transient runtime links and are never serialized.
+     * references point at people and rooms that are part of the same saved
+     * world, so they survive a save and load.
      */
-    public static class ActionLogEntry {
+    public static class ActionLogEntry implements Serializable {
+        private static final long serialVersionUID = 1L;
+
         private final String text;
-        private final transient Student partner;
-        private final transient Room room;
+        private final Student partner;
+        private final Room room;
 
         public ActionLogEntry(String text, Student partner, Room room) {
             this.text = text;

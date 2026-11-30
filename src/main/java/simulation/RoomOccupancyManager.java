@@ -4,7 +4,10 @@ import entity.*;
 import entity.Rooms.Room;
 import utility.GameLogger;
 
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.Set;
 
 /**
  * Manages the lifecycle of students on room OccupancyGrids.
@@ -160,11 +163,19 @@ public class RoomOccupancyManager {
     }
 
     /**
-     * Rebuilds transient room grids from persisted entity locations.
+     * Makes sure every room has a grid after loading a save. Grids are part
+     * of the save and are kept exactly as stored: who is in a room, where,
+     * and in which order they arrived. Only a room that came without a grid
+     * gets a new one, filled from the students' saved locations.
      */
     public void restoreCurrentOccupancy(HashMap<Integer, Student> students) {
-        initializeAllGrids();
-        clearAllGrids();
+        Set<Room> rebuilt = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (Room room : getAllRooms()) {
+            if (room.getFloorGrid() == null) {
+                room.initializeFloorGrid();
+                rebuilt.add(room);
+            }
+        }
         if (students == null) {
             return;
         }
@@ -174,6 +185,9 @@ public class RoomOccupancyManager {
                 continue;
             }
             Room room = state.getCurrentRoom();
+            if (room.getFloorGrid() != null && !rebuilt.contains(room)) {
+                continue;
+            }
             OccupancyGrid grid = room.getFloorGrid();
             int[] savedPosition = state.getFloorPosition();
             if (grid != null && savedPosition != null

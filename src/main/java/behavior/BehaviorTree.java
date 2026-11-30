@@ -1,5 +1,8 @@
 package behavior;
 
+import behavior.composite.CompositeNode;
+import behavior.decorator.DecoratorNode;
+
 /**
  * Represents a complete behavior tree with a root node.
  * Manages the execution of the tree through ticks.
@@ -66,6 +69,52 @@ public class BehaviorTree {
         tickCount = 0;
     }
     
+    /**
+     * A number that identifies the layout of this tree: which kinds of nodes
+     * it has and how they are nested. Two trees built the same way give the
+     * same number, so saved progress can be checked against the tree it is
+     * about to be put into.
+     *
+     * @return the layout number
+     */
+    public int shape() {
+        StringBuilder text = new StringBuilder();
+        describe(root, text);
+        return text.toString().hashCode();
+    }
+
+    private static void describe(BehaviorNode node, StringBuilder text) {
+        if (node == null) {
+            text.append("-");
+            return;
+        }
+        text.append(node.getClass().getName()).append(':').append(node.getName());
+        if (node instanceof CompositeNode composite) {
+            text.append('[');
+            for (BehaviorNode child : composite.getChildren()) {
+                describe(child, text);
+                text.append(',');
+            }
+            text.append(']');
+        } else if (node instanceof DecoratorNode decorator) {
+            text.append('(');
+            describe(decorator.getChild(), text);
+            text.append(')');
+        }
+    }
+
+    /**
+     * Restores the bookkeeping kept by the tree itself (not its nodes) from
+     * a save.
+     *
+     * @param lastStatus the status of the last tick, or null if never ticked
+     * @param tickCount  the number of ticks executed so far
+     */
+    void restoreCounters(BehaviorStatus lastStatus, int tickCount) {
+        this.lastStatus = lastStatus;
+        this.tickCount = tickCount;
+    }
+
     /**
      * Gets the root node of this tree.
      *

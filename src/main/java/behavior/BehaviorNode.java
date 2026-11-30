@@ -1,5 +1,8 @@
 package behavior;
 
+import java.util.Iterator;
+import java.util.List;
+
 /**
  * Abstract base class for all behavior tree nodes.
  * Each node can be initialized, ticked (executed), and reset.
@@ -51,6 +54,31 @@ public abstract class BehaviorNode {
      */
     public void reset() {
         initialized = false;
+    }
+
+    /**
+     * Appends this node's progress, and that of every node below it, to the
+     * list. Together with {@link #restoreProgress} this lets a tree that is
+     * partway through something be put into a save file and picked up again
+     * exactly where it was.
+     *
+     * <p>A node type that keeps progress of its own (a counter, a chosen
+     * order, ...) must override both methods, call the super method first,
+     * and read back exactly what it wrote, in the same order.</p>
+     *
+     * @param out the list to append to
+     */
+    public void saveProgress(List<Integer> out) {
+        out.add(initialized ? 1 : 0);
+    }
+
+    /**
+     * Reads back what {@link #saveProgress} wrote.
+     *
+     * @param in the saved values, positioned at this node's first value
+     */
+    public void restoreProgress(Iterator<Integer> in) {
+        initialized = in.next() != 0;
     }
     
     /**

@@ -187,6 +187,61 @@ class SaveGameServiceTest {
                 thrown.getMessage().contains("Unsupported save format version"));
     }
 
+    @Test
+    @DisplayName("Should say so when the chosen file is not a save game")
+    void testLoadReportsFileThatIsNotASaveGame() throws Exception {
+        Path notASave = tempDir.resolve("notes.txt");
+        java.nio.file.Files.writeString(notASave, "these are my notes, not a save game");
+        Path empty = tempDir.resolve("empty.dat");
+        java.nio.file.Files.createFile(empty);
+
+        for (Path file : List.of(notASave, empty)) {
+            java.io.IOException thrown = org.junit.jupiter.api.Assertions.assertThrows(
+                    java.io.IOException.class, () -> SaveGameService.load(file));
+            assertTrue(thrown.getMessage().contains("not a save game"),
+                    "Unexpected message for " + file.getFileName() + ": " + thrown.getMessage());
+        }
+    }
+
+    @Test
+    @DisplayName("Should keep the earlier save when writing a new one fails")
+    void testFailedSaveKeepsEarlierSave() throws Exception {
+        Path savePath = tempDir.resolve("kept.dat");
+        SaveGameData good = new SaveGameData(55L, GameRandom.captureState(),
+                new Time(), null, new StandardSchool(),
+                new HashMap<Integer, Student>(), new HashMap<Integer, Staff>(),
+                null, new SocialLinkSnapshot(),
+                new SimulationRuntimeSnapshot(true, 2, 1, 77, 0, 8, -1, false, false),
+                null);
+        SaveGameService.save(good, savePath);
+
+        // Something that cannot be written: a behavior variable holding a
+        // plain Object.
+        behavior.BehaviorContext context = new behavior.BehaviorContext();
+        context.setVariable("unsaveable", new Object());
+        behavior.BehaviorMemory memory = behavior.BehaviorMemory.capture(
+                new behavior.BehaviorTree(new behavior.composite.Selector("Root")), context);
+        SaveGameData bad = new SaveGameData(56L, GameRandom.captureState(),
+                new Time(), null, new StandardSchool(),
+                new HashMap<Integer, Student>(), new HashMap<Integer, Staff>(),
+                null, new SocialLinkSnapshot(),
+                new SimulationRuntimeSnapshot(true, 2, 1, 99, 0, 8, -1, false, false,
+                        null, null, Map.of(1, memory), null, null),
+                null);
+
+        org.junit.jupiter.api.Assertions.assertThrows(java.io.IOException.class,
+                () -> SaveGameService.save(bad, savePath));
+
+        SaveGameData stillThere = SaveGameService.load(savePath);
+        assertEquals(55L, stillThere.getWorldSeed());
+        assertEquals(77, stillThere.getRuntime().getCurrentTick());
+        try (java.util.stream.Stream<Path> files = java.nio.file.Files.list(tempDir)) {
+            assertEquals(List.of("kept.dat"),
+                    files.map(file -> file.getFileName().toString()).sorted().toList(),
+                    "A failed save should not leave partial files behind");
+        }
+    }
+
     private void assertRuntimeSnapshotEquals(SimulationRuntimeSnapshot expected,
             SimulationRuntimeSnapshot actual) {
         assertEquals(expected.isPaused(), actual.isPaused());
