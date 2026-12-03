@@ -1,7 +1,9 @@
 package entity.Items;
 
 import java.io.Serializable;
+import java.util.Locale;
 import java.util.Objects;
+import java.util.regex.Pattern;
 
 /**
  * A clothing item worn by a person as part of an {@link Outfit}.
@@ -21,6 +23,21 @@ import java.util.Objects;
 public final class ClothingItem implements Serializable {
 
     private static final long serialVersionUID = 1L;
+
+    private static final Pattern BELT_TYPE =
+            Pattern.compile("(?:^|[^a-z])belts?(?:[^a-z]|$)");
+    private static final Pattern SOCK_TYPE =
+            Pattern.compile("(?:^|[^a-z])socks?(?:[^a-z]|$)");
+    private static final Pattern GLOVE_TYPE =
+            Pattern.compile("(?:^|[^a-z])gloves?(?:[^a-z]|$)");
+    private static final Pattern WATCH_TYPE =
+            Pattern.compile("(?:^|[^a-z])(?:wrist)?watch(?:es)?(?:[^a-z]|$)");
+    private static final Pattern TIE_TYPE =
+            Pattern.compile("(?:^|[^a-z])(?:neck|bow)?ties?(?:[^a-z]|$)");
+    private static final Pattern HAT_TYPE =
+            Pattern.compile("(?:^|[^a-z])(?:hats?|fedoras?|beanies?|berets?|caps?)(?:[^a-z]|$)");
+    private static final Pattern SUNGLASSES_TYPE =
+            Pattern.compile("(?:^|[^a-z])sunglass(?:es)?(?:[^a-z]|$)");
 
     private final String name;
     private final String clothingType;
@@ -145,6 +162,54 @@ public final class ClothingItem implements Serializable {
 
     public int getWarmth() {
         return warmth;
+    }
+
+    /**
+     * Kind of accessory a person wears at most one of, or {@code null}
+     * when several of that garment may be worn together.
+     *
+     * <p>Belts, socks, gloves, ties, watches, hats, and sunglasses are
+     * recognized from the garment name, so {@code "belt"} and
+     * {@code "braided belt"} are the same kind, and so are {@code "fedora"}
+     * and {@code "top hat"}. Bracelets, necklaces, chokers, and other
+     * jewelry are not singleton kinds and may stack. Tie-dye is not
+     * treated as a necktie.</p>
+     *
+     * @param itemName the garment name, not the qualified display string
+     * @return {@code "belt"}, {@code "sock"}, {@code "glove"}, {@code "tie"},
+     *         {@code "watch"}, {@code "hat"}, {@code "sunglasses"}, or
+     *         {@code null}
+     */
+    public static String singletonAccessoryType(String itemName) {
+        if (itemName == null || itemName.isBlank()) {
+            return null;
+        }
+        String lower = itemName.toLowerCase(Locale.ROOT);
+        if (BELT_TYPE.matcher(lower).find()) {
+            return "belt";
+        }
+        if (SOCK_TYPE.matcher(lower).find()) {
+            return "sock";
+        }
+        if (GLOVE_TYPE.matcher(lower).find()) {
+            return "glove";
+        }
+        if (WATCH_TYPE.matcher(lower).find()) {
+            return "watch";
+        }
+        if (HAT_TYPE.matcher(lower).find()) {
+            return "hat";
+        }
+        if (SUNGLASSES_TYPE.matcher(lower).find()) {
+            return "sunglasses";
+        }
+        String withoutDye = lower.replace("tie-dye", " ")
+                .replace("tie dye", " ")
+                .replace("tiedye", " ");
+        if (TIE_TYPE.matcher(withoutDye).find()) {
+            return "tie";
+        }
+        return null;
     }
 
     /**

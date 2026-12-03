@@ -156,4 +156,50 @@ class DailyOutfitAssignerTest {
 
         assertEquals(before, student.studentStatistics.getCurrentOutfit());
     }
+
+    @Test
+    @DisplayName("Recombined outfits wear one belt but may stack bracelets")
+    void testRecombinationLimitsSingletonAccessories() {
+        Student student = new Student();
+        student.studentStatistics.setMainClique("Prep");
+        student.studentStatistics.setGender("Male");
+
+        Outfit owned = new Outfit("shirt_and_pants");
+        owned.addItem(item("graphic t-shirt", "tops", 1));
+        owned.addItem(item("cargo shorts", "bottoms", 1));
+        owned.addItem(item("flip flops", "shoes", 0));
+        owned.addItem(item("belt", "accessories", 0));
+        owned.addItem(item("braided belt", "accessories", 0));
+        owned.addItem(item("bracelet", "accessories", 0));
+        owned.addItem(item("slap bracelet", "accessories", 0));
+
+        Wardrobe wardrobe = new Wardrobe();
+        wardrobe.addOutfit(owned);
+        wardrobe.wearNext();
+        student.studentStatistics.setWardrobe(wardrobe);
+
+        boolean sawTwoBracelets = false;
+        for (int day = 0; day < 40; day++) {
+            DailyOutfitAssigner.assignOutfitForDay(student,
+                    SimConstants.CLOTHING_IDEAL_WARMTH_MILD);
+            Outfit worn = student.studentStatistics.getCurrentOutfit();
+            int belts = 0;
+            int bracelets = 0;
+            for (ClothingItem piece : worn.getItemsByLayer("accessories")) {
+                if ("belt".equals(ClothingItem.singletonAccessoryType(piece.getName()))) {
+                    belts++;
+                }
+                if (piece.getName().contains("bracelet")) {
+                    bracelets++;
+                }
+            }
+            assertTrue(belts <= 1,
+                    "Recombined outfit wore multiple belts: " + worn.getDescription());
+            if (bracelets >= 2) {
+                sawTwoBracelets = true;
+            }
+        }
+        assertTrue(sawTwoBracelets,
+                "Two different bracelets should still be worn together");
+    }
 }

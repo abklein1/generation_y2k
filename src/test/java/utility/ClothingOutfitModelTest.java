@@ -10,6 +10,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @DisplayName("ClothingItem and Outfit models")
@@ -152,6 +153,39 @@ class ClothingOutfitModelTest {
         assertTrue(outfit.isEmpty());
         assertEquals(0, outfit.size());
         assertEquals("", outfit.getDescription());
+    }
+
+    @Test
+    @DisplayName("Singleton accessories include belts, hats, and sunglasses")
+    void testSingletonAccessoryTypes() {
+        assertEquals("belt", ClothingItem.singletonAccessoryType("belt"));
+        assertEquals("belt", ClothingItem.singletonAccessoryType("braided belt"));
+        assertEquals("belt", ClothingItem.singletonAccessoryType("D-ring belt"));
+        assertEquals("belt", ClothingItem.singletonAccessoryType("studded belt"));
+        assertEquals("sock", ClothingItem.singletonAccessoryType("crew socks"));
+        assertEquals("glove", ClothingItem.singletonAccessoryType("fingerless gloves"));
+        assertEquals("tie", ClothingItem.singletonAccessoryType("tie"));
+        assertEquals("tie", ClothingItem.singletonAccessoryType("bow tie"));
+        assertEquals("tie", ClothingItem.singletonAccessoryType("necktie"));
+        assertEquals("watch", ClothingItem.singletonAccessoryType("watch"));
+        assertEquals("watch", ClothingItem.singletonAccessoryType("wristwatch"));
+        assertEquals("hat", ClothingItem.singletonAccessoryType("fedora"));
+        assertEquals("hat", ClothingItem.singletonAccessoryType("top hat"));
+        assertEquals("hat", ClothingItem.singletonAccessoryType("bowler hat"));
+        assertEquals("hat", ClothingItem.singletonAccessoryType("trilby hat"));
+        assertEquals("hat", ClothingItem.singletonAccessoryType("baseball cap"));
+        assertEquals("sunglasses", ClothingItem.singletonAccessoryType("sunglasses"));
+
+        assertNull(ClothingItem.singletonAccessoryType("bracelet"));
+        assertNull(ClothingItem.singletonAccessoryType("slap bracelet"));
+        assertNull(ClothingItem.singletonAccessoryType("necklace"));
+        assertNull(ClothingItem.singletonAccessoryType("macrame choker"));
+        assertNull(ClothingItem.singletonAccessoryType("studded wristband"));
+        assertNull(ClothingItem.singletonAccessoryType("striped tights"));
+        assertNull(ClothingItem.singletonAccessoryType("tie-dye scarf"));
+        assertNull(ClothingItem.singletonAccessoryType("zipper capris"));
+        assertNull(ClothingItem.singletonAccessoryType(null));
+        assertNull(ClothingItem.singletonAccessoryType("  "));
     }
 
     @Test

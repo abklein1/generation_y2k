@@ -18,8 +18,10 @@ import view.GameView;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 import static constants.SimConstants.*;
 import static utility.Randomizer.setRandom;
@@ -1067,6 +1069,12 @@ public class StudentPopGenerator {
      * qualifiers from that specific garment's own descriptor lists (so a
      * denim material never lands on a t-shirt), and its color from the
      * outfit's chosen color scheme.
+     *
+     * <p>Accessory picks may stack bracelets, necklaces, and other
+     * jewelry, but a person wears at most one belt, pair of socks, pair
+     * of gloves, tie, watch, hat, or pair of sunglasses. Different styles
+     * of the same singleton kind (a plain belt and a braided belt, or a
+     * fedora and a top hat) still count as one.</p>
      */
     private static void addItemsForLayer(Outfit outfit, String layer,
                                          OutfitTypeLoader.OutfitTypeData recipe,
@@ -1078,16 +1086,25 @@ public class StudentPopGenerator {
         if (options.isEmpty()) {
             return;
         }
+        boolean accessories = "accessories".equals(layer);
         int max = Math.max(1, recipe.getMaxForLayer(layer));
-        int count = "accessories".equals(layer)
-                ? setRandom(1, max)
-                : 1;
+        int count = accessories ? setRandom(1, max) : 1;
+        Set<String> usedSingletonTypes = new HashSet<>();
 
         String slot = bodySlotFor(layer);
 
         for (int i = 0; i < count; i++) {
-            CliqueClothingLoader.ClothingOption option =
-                    options.get(setRandom(0, options.size() - 1));
+            CliqueClothingLoader.ClothingOption option = pickLayerOption(
+                    options, accessories, usedSingletonTypes);
+            if (option == null) {
+                break;
+            }
+            if (accessories) {
+                String kind = ClothingItem.singletonAccessoryType(option.getName());
+                if (kind != null) {
+                    usedSingletonTypes.add(kind);
+                }
+            }
             String name = substituteBand(option.getName(), favoriteBands);
 
             String color = schemeColors.isEmpty()
@@ -1118,6 +1135,34 @@ public class StudentPopGenerator {
             outfit.addItem(new ClothingItem(name, layer, layer, slot,
                     material, color, pattern, brand, warmth));
         }
+    }
+
+    /**
+     * Chooses the next garment for a layer. Accessory picks skip belts,
+     * socks, gloves, ties, watches, hats, and sunglasses once that kind
+     * is already in the outfit. Bracelets, necklaces, and anything else that is not a
+     * singleton kind stay eligible so they can stack. Returns null when
+     * every remaining option is a singleton kind already used.
+     */
+    private static CliqueClothingLoader.ClothingOption pickLayerOption(
+            List<CliqueClothingLoader.ClothingOption> options,
+            boolean accessories,
+            Set<String> usedSingletonTypes) {
+        List<CliqueClothingLoader.ClothingOption> viable = new ArrayList<>();
+        for (CliqueClothingLoader.ClothingOption option : options) {
+            if (!accessories) {
+                viable.add(option);
+                continue;
+            }
+            String kind = ClothingItem.singletonAccessoryType(option.getName());
+            if (kind == null || !usedSingletonTypes.contains(kind)) {
+                viable.add(option);
+            }
+        }
+        if (viable.isEmpty()) {
+            return null;
+        }
+        return viable.get(setRandom(0, viable.size() - 1));
     }
 
     /**

@@ -1,17 +1,19 @@
 {
     "2004": {
         "schemes": {
-            "dark": ["black", "black", "black", "charcoal", "slate", "gray"],
+            "dark": ["black", "black", "black", "charcoal", "slate", "ebony", "onyx"],
+            "vampire": ["black", "black", "ebony", "onyx", "charcoal", "burgundy", "crimson", "violet"],
             "neutral": ["white", "gray", "navy", "tan", "brown", "cream"],
-            "primary": ["navy", "red", "blue", "green", "black"],
+            "primary": ["navy", "red", "blue", "green", "black", "yellow"],
             "earth": ["olive", "brown", "tan", "rust", "cream"],
             "bright": ["red", "yellow", "blue", "green", "orange", "pink"]
         },
         "cliqueSchemes": {
             "Emo": ["dark"],
-            "Goth": ["dark"],
+            "Goth": ["dark", "vampire"],
             "Punk": ["dark", "primary"],
-            "Skater": ["primary", "neutral"]
+            "Skater": ["primary", "neutral"],
+            "Prep": ["primary", "bright"]
         },
         "default": ["neutral"]
     }

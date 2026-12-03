@@ -6,8 +6,10 @@ import entity.Items.Wardrobe;
 import entity.Student;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static constants.SimConstants.*;
 import static utility.Randomizer.setRandom;
@@ -228,8 +230,10 @@ public final class DailyOutfitAssigner {
     /**
      * Adds items for one layer to the candidate outfit, drawn only from
      * the wardrobe's owned pool. Non-accessory layers get a single
-     * random item; accessories get 1 to the recipe's max, avoiding
-     * duplicates.
+     * random item. Accessories get 1 to the recipe's max: the same owned
+     * piece is not worn twice, and belts, socks, gloves, ties, watches,
+     * hats, and sunglasses are worn at most once even when the wardrobe
+     * holds several styles. Bracelets, necklaces, and other jewelry may still stack.
      */
     private static void addOwnedItemsForLayer(Outfit outfit, String layer,
                                               OutfitTypeLoader.OutfitTypeData recipe,
@@ -245,9 +249,39 @@ public final class DailyOutfitAssigner {
         int max = Math.max(1, recipe.getMaxForLayer(layer));
         int count = Math.min(setRandom(1, max), pool.size());
         List<ClothingItem> candidates = new ArrayList<>(pool);
+        Set<String> usedSingletonTypes = new HashSet<>();
         for (int i = 0; i < count && !candidates.isEmpty(); i++) {
-            int index = setRandom(0, candidates.size() - 1);
-            outfit.addItem(candidates.remove(index));
+            int index = pickOwnedAccessoryIndex(candidates, usedSingletonTypes);
+            if (index < 0) {
+                break;
+            }
+            ClothingItem picked = candidates.remove(index);
+            String kind = ClothingItem.singletonAccessoryType(picked.getName());
+            if (kind != null) {
+                usedSingletonTypes.add(kind);
+            }
+            outfit.addItem(picked);
         }
+    }
+
+    /**
+     * Index of the next owned accessory that can still be worn.
+     * Returns -1 when every remaining piece is a singleton kind
+     * (belt, socks, gloves, tie, watch, hat, or sunglasses) already chosen.
+     */
+    private static int pickOwnedAccessoryIndex(List<ClothingItem> candidates,
+                                               Set<String> usedSingletonTypes) {
+        List<Integer> viable = new ArrayList<>();
+        for (int i = 0; i < candidates.size(); i++) {
+            String kind = ClothingItem.singletonAccessoryType(
+                    candidates.get(i).getName());
+            if (kind == null || !usedSingletonTypes.contains(kind)) {
+                viable.add(i);
+            }
+        }
+        if (viable.isEmpty()) {
+            return -1;
+        }
+        return viable.get(setRandom(0, viable.size() - 1));
     }
 }

@@ -11,7 +11,8 @@
                     "{band} hoodie",
                     "military jacket",
                     "zip up faux fur jacket",
-                    { "name": "zip up jacket", "brands": ["Hot Topic"], "materials": ["cotton"] }
+                    { "name": "zip up jacket", "brands": ["Hot Topic"], "materials": ["cotton"] },
+                    { "name": "uniform jacket", "brands": ["Super Low"], "materials": ["cotton"]}
                 ],
                 "tops": [
                     { "name": "{band} t-shirt", "warmth": 1 },
@@ -21,15 +22,25 @@
                     { "name": "{band} tank top", "warmth": 1 },
                     { "name": "tank top", "warmth": 1 },
                     { "name": "tank top with lace fringe", "warmth": 1 },
-                    { "name": "tank top with fringe", "warmth": 1 }
+                    { "name": "tank top with fringe", "warmth": 1 },
+                    { "name": "graphic fitted tee", "warmth": 1 },
+                    { "name": "long-sleeve layered tee", "warmth": 2 }
                 ],
                 "bottoms": [
                     { "name": "skinny jeans", "materials": ["denim"] },
                     { "name": "ripped skinny jeans", "materials": ["denim"] },
-                    { "name": "straight leg jeans", "materials": ["denim"] }
+                    { "name": "straight leg jeans", "materials": ["denim"] },
+                    { "name": "zipper capris", "brands": ["Dickies"], "materials": ["cotton"]},
+                    { "name": "pinstripe capris", "brands": ["Super Low"], "materials": ["cotton"]},
+                    { "name": "cuff carpi pants", "brands": ["Dickies"], "materials": ["denim"]},
+                    { "name": "acid wash jeans", "brands": ["American Eagle"], "materials": ["denim"]},
+                    { "name": "acid wash chain skirt", "brands": ["Chor"], "materials": ["denim"]},
+                    { "name": "buckle skirt", "brands": ["Tripp"], "materials": ["cotton"]}
                 ],
                 "one_piece": [
-                    { "name": "dress", "materials": ["cotton"] }
+                    { "name": "corset dress", "brands": ["Tripp"], "materials": ["tulle"] },
+                    { "name": "print dress", "brands": ["Hot Topic"], "materials": ["satin"]},
+                    { "name": "polka dot dress", "brands": ["Dickies"], "materials": ["cotton"]}
                 ],
                 "shoes": [
                     "Converse hightop sneakers",
@@ -44,7 +55,10 @@
                     {"name": "bracelet", "materials": ["plastic"] },
                     {"name": "slap bracelet", "materials": ["plastic"] },
                     {"name": "choker", "materials": ["plastic", "lace", "ribbon"] },
-                    {"name": "striped hand warmers", "materials": ["cotton"] }
+                    {"name": "striped hand warmers", "materials": ["cotton"] },
+                    {"name": "fingerless gloves", "materials": ["cotton"] },
+                    {"name": "tie", "materials": ["cotton"] },
+                    {"name": "striped tights", "materials": ["cotton"] }
                 ],
                 "colors": [],
                 "patterns": [],
@@ -63,12 +77,16 @@
                 "tops": [
                     "{band} t-shirt",
                     "graphic tee",
-                    "local band t-shirt"
+                    "local band t-shirt",
+                    { "name": "long-sleeve layered tee", "warmth": 2 },
+                    { "name": "fitted tee", "materials": ["cotton"]},
+                    { "name": "graphic fitted tee", "materials": ["cotton"]}
                 ],
                 "bottoms": [
                     { "name": "skinny jeans", "materials": ["denim"] },
                     { "name": "ripped skinny jeans", "materials": ["denim"] },
-                    { "name": "straight leg jeans", "materials": ["denim"] }
+                    { "name": "straight leg jeans", "materials": ["denim"] },
+                    { "name": "acid wash jeans", "brands": ["American Eagle"], "materials": ["denim"]}
                 ],
                 "one_piece": [],
                 "shoes": [
@@ -212,7 +230,8 @@
                     { "name": "ripped skinny jeans", "materials": ["denim"] },
                     { "name": "cargo pants", "materials": ["cotton"] },
                     { "name": "cargo shorts", "materials": ["cotton"], "warmth": 1 },
-                    { "name": "corduroy pants", "materials": ["cotton"] }
+                    { "name": "corduroy pants", "materials": ["cotton"] },
+                    { "name": "board shorts", "materials": ["cotton"] }
                 ],
                 "one_piece": [],
                 "shoes": [
@@ -232,12 +251,61 @@
         },
         "Goth": {
             "female": {
-                "outerwear": [],
-                "tops": [],
-                "bottoms": [],
-                "one_piece": [],
-                "shoes": [],
-                "accessories": [],
+                "outerwear": [
+                    { "name": "zip up hoodie", "brands": ["Hot Topic"], "materials": ["cotton"]},
+                    { "name": "uniform jacket", "brands": ["Super Low"], "materials": ["cotton"]},
+                    { "name": "pinstripe blazer", "brands": ["Super Low"], "materials": ["cotton"]},
+                    { "name": "trench coat", "materials": ["cotton", "leather"]},
+                    { "name": ""}
+                ],
+                "tops": [
+                    { "name": "mesh underlay tank top", "brands": ["Hot Topic"], "materials": ["cotton"]},
+                    { "name": "O-ring top", "brands": ["Hot Topic"], "materials": ["cotton"]},
+                    { "name": "[band] t-shirt", "materials": ["cotton"]},
+                    { "name": "boatneck long-sleeve tee", "materials": ["cotton"]},
+                    { "name": "long-sleeve fishnet tee"},
+                    { "name": "button top", "brands": ["Lip Service"], "materials": ["cotton"]},
+                    { "name": "tank top", "materials": ["cotton", "lace"]},
+                    { "name": "scoop neck tee", "materials": ["cotton"]},
+                    { "name": "scrunch tee", "brands": ["CBGB"], "materials": ["cotton"]},
+                    { "name": "button front short sleeve top", "brands": ["Illig"], "materials": ["cotton"]},
+                    { "name": "fishnet top", "brands": ["Hot Topic"]}
+                ],
+                "bottoms": [
+                    { "name": "stitch cargo pants", "brands": ["Tripp"], "materials": ["cotton"]},
+                    { "name": "cargo shorts", "brands": ["Mac Gear"], "materials": ["mesh"]},
+                    { "name": "grommet loop capris", "brands": ["Super Low"], "materials": ["cotton"]},
+                    { "name": "strap pants", "brands": ["Super Low"], "materials": ["cotton"]},
+                    { "name": "3/4 length shorts", "brands": ["Super Low"], "materials": ["cotton"]},
+                    { "name": "multi-zip cargo pants", "brands": ["Tripp"], "materials": ["cotton"]},
+                    { "name": "pinstripe clip pants", "brands": ["Super Low"], "materials": ["cotton"]},
+                    { "name": "flare pants", "brands": ["Super Low"], "materials": ["mesh"]}
+                ],
+                "one_piece": [
+                    { "name": "corset dress", "brands": ["Tripp"], "materials": ["leather"] },
+                    { "name": "plaid cuff dress", "brands": ["Tripp"], "materials": ["cotton"]},
+                    { "name": "O-ring strap dress", "brands": ["Illig"], "materials": ["cotton"]},
+                    { "name": "Mandarin collar dress", "brands": ["Serious"], "materials": ["cotton"]},
+                ],
+                "shoes": [
+                    { "name": "zip combat boots", "brands": ["Demonia"], "materials": ["leather"]},
+                    { "name": "multi-velcro combat boots", "materials": ["leather"]},
+                    { "name": "short climber boots", "brands": ["NaNa"]},
+                    { "name": "tall multi-d-ring boots", "brands": ["Hot Topic"], "materials": ["leather"]},
+                    { "name": "high-top sneakers", "brands": ["Vans", "Converse"], "materials": ["cotton"]},
+                    { "name": "sneakers", "brands": ["Converse", "Wanted", "Vans"], "materials": ["cotton", "mesh"]}
+                ],
+                "accessories": [
+                    { "name": "corset", "materials": ["leather", "lace"]},
+                    { "name": "choker", "materials": ["lace", "ribbon"] },
+                    { "name": "seam fishnet tights", "brands": ["Morbid Threads"]},
+                    { "name": "lace up thigh high tights", "brands": ["Morbid Threads"]},
+                    { "name": "bow and lace thigh high tights", "brands": ["Morbid Threads"]},
+                    { "name": "pyramid wristband", "materials": ["leather"]},
+                    { "name": "double pyramid wristband", "materials": ["leather"]},
+                    { "name": "web belt", "materials": ["cotton", "canvas"]},
+                    { "name": "cadet hat", "brands": ["Nautical Star"], "materials": ["cotton"]}
+                ],
                 "colors": [],
                 "patterns": [],
                 "materials": []
@@ -245,7 +313,10 @@
             "male": {
                 "outerwear": [],
                 "tops": [],
-                "bottoms": [],
+                "bottoms": [
+                    { "name": "stitch cargo pants", "brands": ["Tripp"], "materials": ["cotton"]},
+                    { "name": "multi-zip cargo pants", "brands": ["Tripp"], "materials": ["cotton"]}
+                ],
                 "one_piece": [],
                 "shoes": [],
                 "accessories": [],
@@ -574,26 +645,31 @@
                     { "name": "jacket_outfit", "weight": 1 }
                 ],
                 "outerwear": [
-                    { "name": "sweater", "brands": ["A&F", "Aeropostale", "Hollister"], "materials": ["cotton"]}
+                    { "name": "sweater", "brands": ["A&F", "Aeropostale", "Hollister", "American Eagle"], "materials": ["cotton"]}
                 ],
                 "tops": [
-                    { "name": "polo shirt", "brands": ["A&F", "Aeropostale", "Hollister"], "materials": ["cotton"] },
-                    { "name": "tank top", "brands": ["A&F", "Aeropostale", "Hollister"], "materials": ["cotton"]}
+                    { "name": "polo shirt", "brands": ["A&F", "Aeropostale", "Hollister", "American Eagle"], "materials": ["cotton"] },
+                    { "name": "tank top", "brands": ["A&F", "Aeropostale", "Hollister", "American Eagle"], "materials": ["cotton"]}
                 ],
                 "bottoms": [
-                    { "name": "mini skirt", "brands": ["A&F", "Aeropostale", "Hollister"], "materials": ["demim"]},
-                    { "name": "pleated skirt", "brands": ["A&F", "Aeropostale", "Hollister"], "materials": ["demim", "khaki"]},
-                    { "name": "skinny jeans", "brands": ["A&F", "Aeropostale", "Hollister"], "materials": ["denim"]},
-                    { "name": "shorts", "brands": ["A&F", "Aeropostale", "Hollister"], "materials": ["khaki", "denim"]}
+                    { "name": "mini skirt", "brands": ["A&F", "Aeropostale", "Hollister", "American Eagle"], "materials": ["demim"]},
+                    { "name": "pleated skirt", "brands": ["A&F", "Aeropostale", "Hollister", "American Eagle"], "materials": ["demim", "khaki"]},
+                    { "name": "skinny jeans", "brands": ["A&F", "Aeropostale", "Hollister", "American Eagle"], "materials": ["denim"]},
+                    { "name": "shorts", "brands": ["A&F", "Aeropostale", "Hollister", "American Eagle"], "materials": ["khaki", "denim"]},
+                    { "name": "extreme lowrise stretch jeans", "brands": ["American Eagle"], "materials": ["denim"]},
+                    { "name": "hipster flare jeans", "brands": ["American Eagle"], "materials": ["denim"]},
+                    { "name": "laidback bootcut jeans", "brands": ["American Eagle"], "materials": ["denim"]}
                 ],
                 "one_piece": [],
                 "shoes": [
                     { "name": "flip flops", "materials": ["rubber"]},
-                    { "name": "boots", "brands": ["Ugg"]},
-                    { "name": "ballet flats", "materials": ["leather"]}
+                    { "name": "boots", "brands": ["Ugg", "American Eagle"]},
+                    { "name": "ballet flats", "materials": ["leather"]},
+                    { "name": "sneakers", "brands": ["Nike", "Adidas", "Puma", "American Eagle"]}
                 ],
                 "accessories": [
-                    { "name": "oversize belt", "materials": ["leather"]}
+                    { "name": "oversize belt", "materials": ["leather"]},
+                    "sunglasses"
                 ],
                 "colors": [],
                 "patterns": [],
@@ -611,21 +687,30 @@
                 "tops": [
                     { "name": "polo shirt", "brands": ["A&F", "Aeropostale", "Hollister"], "materials": ["cotton"] },
                     { "name": "rugby shirt", "brands": ["A&F", "Ralph Lauren"], "materials": ["cotton"]},
-                    { "name": "collared button up shirt", "brands": ["A&F", "Hollister", "Aeropostale"], "materials": ["cotton"]}
+                    { "name": "collared button up shirt", "brands": ["A&F", "Hollister", "Aeropostale"], "materials": ["cotton"]},
+                    { "name": "t-shirt", "brands": ["A&F", "Hollister", "Aeropostale"], "materials": ["cotton"], "warmth": 1 },
+                    { "name": "undershirt", "materials": ["cotton"], "warmth": 1 },
+                    { "name": "graphic t-shirt", "brands": ["A&F", "Hollister", "Aeropostale", "American Eagle"], "materials": ["cotton"], "warmth": 1 }
                 ],
                 "bottoms": [
                     { "name": "cargo shorts", "brands": ["A&F", "Aeropostale", "Hollister"], "warmth": 1 },
-                    { "name": "straight leg jeans", "brands": ["A&F", "Aeropostale", "Hollister"], "materials": ["denim"]}
+                    { "name": "straight leg jeans", "brands": ["A&F", "Aeropostale", "Hollister"], "materials": ["denim"]},
+                    { "name": "vintage bootcut jeans", "brands": ["A&F", "Aeropostale", "Hollister"], "materials": ["denim"]},
+                    { "name": "destroyed vintage bootcut jeans", "brands": ["American Eagle"], "materials": ["denim"]}
                 ],
                 "one_piece": [],
                 "shoes": [
-                    { "name": "flip flops", "materials": ["rubber"]},
-                    { "name": "sneakers", "brands": ["Nike", "Adidas", "Puma"]}
+                    { "name": "flip flops", "materials": ["rubber", "leather"]},
+                    { "name": "sneakers", "brands": ["Nike", "Adidas", "Puma", "American Eagle"]}
                 ],
                 "accessories": [
                     { "name": "braided belt", "materials": ["leather"]},
                     { "name": "d-ring belt", "materials": ["canvas"]},
-                    { "name": "belt", "materials": ["leather"]}
+                    { "name": "belt", "materials": ["leather"]},
+                    { "name": "wristband", "brands": ["American Eagle", "Hollister"], "materials": ["hemp"]},
+                    { "name": "watch", "brands": ["Fossil"], "materials": ["steel"]},
+                    { "name": "macrame choker", "brands": ["American Eagle", "Hollister"]},
+                    { "name": "sunglasses", "brands": ["Ray-Ban", "American Eagle"]}
                 ],
                 "colors": [],
                 "patterns": [],
@@ -708,8 +793,14 @@
         },
         "Outcast": {
             "female": {
-                "outerwear": [],
-                "tops": [],
+                "outerwear": [
+                    { "name": "oversized sweater", "materials": ["cotton"], "warmth": 1 },
+                    { "name": "jacket", "materials": ["denim"], "warmth": 1 }
+                ],
+                "tops": [
+                    { "name": "t-shirt", "materials": ["cotton"], "warmth": 1 },
+                    { "name": "undershirt", "materials": ["cotton"], "warmth": 1 }
+                ],
                 "bottoms": [],
                 "one_piece": [],
                 "shoes": [],
